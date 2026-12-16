@@ -269,12 +269,12 @@ export interface AccountingTransaction {
   id: string;
   type: "Gelir" | "Gider";
   category:
-    | "Kayıt / Taksit"
-    | "Kitap & Deneme"
-    | "Personel Maaşı"
-    | "Kira & Aidat"
-    | "Fatura & İşletme"
-    | "Diğer";
+  | "Kayıt / Taksit"
+  | "Kitap & Deneme"
+  | "Personel Maaşı"
+  | "Kira & Aidat"
+  | "Fatura & İşletme"
+  | "Diğer";
   title: string;
   amount: number;
   date: string;
@@ -322,10 +322,8 @@ interface CampusState {
 
 const STORAGE_KEY = "dershane_campus_store_v18";
 
-function getTwoDayCutoffIso(referenceTodayIso?: string): string {
-  const base = referenceTodayIso
-    ? new Date(`${referenceTodayIso}T12:00:00Z`)
-    : new Date();
+function getTwoDayCutoffIso(referenceTodayIso: string): string {
+  const base = new Date(`${referenceTodayIso}T12:00:00Z`);
   base.setUTCDate(base.getUTCDate() - 1);
   return base.toISOString().slice(0, 10);
 }
@@ -1651,8 +1649,8 @@ const GENERATED_STUDENTS: StudentAccount[] = EXTRA_FIRST_NAMES.map((first, idx) 
     cls.id === "cls-2"
       ? "Mezun (YKS)"
       : cls.id === "cls-5"
-      ? "11. Sınıf"
-      : "12. Sınıf (YKS)";
+        ? "11. Sınıf"
+        : "12. Sınıf (YKS)";
 
   const turkceC = 28 + ((idx * 3) % 10);
   const sosC = 13 + ((idx * 2) % 6);
@@ -1732,19 +1730,19 @@ const TOPIC_TEMPLATE_POOL: {
   topic: string;
   total: number;
 }[] = [
-  { subject: "Türkçe", topic: "Paragrafın Yapısı ve Akış", total: 8 },
-  { subject: "Türkçe", topic: "Noktalama İşaretleri & Yazım Kuralları", total: 4 },
-  { subject: "Türkçe", topic: "Cümle Anlamı & Fiilimsiler", total: 5 },
-  { subject: "Matematik", topic: "Sayı ve Kesir Problemleri", total: 6 },
-  { subject: "Matematik", topic: "Mutlak Değer ve Eşitsizlikler", total: 3 },
-  { subject: "Matematik", topic: "Üslü ve Köklü İfadeler", total: 4 },
-  { subject: "Geometri", topic: "Üçgende Açı ve Benzerlik", total: 4 },
-  { subject: "Fizik", topic: "Kaldırma Kuvveti & Basınç", total: 3 },
-  { subject: "Kimya", topic: "Mol Kavramı ve Kimyasal Hesaplamalar", total: 3 },
-  { subject: "Biyoloji", topic: "Hücre Bölünmeleri (Mitoz - Mayoz)", total: 3 },
-  { subject: "Tarih", topic: "Milli Mücadele Hazırlık Dönemi", total: 3 },
-  { subject: "Coğrafya", topic: "Türkiye İklimi ve Harita Bilgisi", total: 3 },
-];
+    { subject: "Türkçe", topic: "Paragrafın Yapısı ve Akış", total: 8 },
+    { subject: "Türkçe", topic: "Noktalama İşaretleri & Yazım Kuralları", total: 4 },
+    { subject: "Türkçe", topic: "Cümle Anlamı & Fiilimsiler", total: 5 },
+    { subject: "Matematik", topic: "Sayı ve Kesir Problemleri", total: 6 },
+    { subject: "Matematik", topic: "Mutlak Değer ve Eşitsizlikler", total: 3 },
+    { subject: "Matematik", topic: "Üslü ve Köklü İfadeler", total: 4 },
+    { subject: "Geometri", topic: "Üçgende Açı ve Benzerlik", total: 4 },
+    { subject: "Fizik", topic: "Kaldırma Kuvveti & Basınç", total: 3 },
+    { subject: "Kimya", topic: "Mol Kavramı ve Kimyasal Hesaplamalar", total: 3 },
+    { subject: "Biyoloji", topic: "Hücre Bölünmeleri (Mitoz - Mayoz)", total: 3 },
+    { subject: "Tarih", topic: "Milli Mücadele Hazırlık Dönemi", total: 3 },
+    { subject: "Coğrafya", topic: "Türkiye İklimi ve Harita Bilgisi", total: 3 },
+  ];
 
 function buildTopicBreakdownForStudent(
   seed: number,
@@ -1835,9 +1833,9 @@ const INITIAL_STUDENTS: StudentAccount[] = [
   const withTopics = stu.exams.map((ex, exIdx) =>
     exIdx === 0 && (!ex.topicBreakdown || ex.topicBreakdown.length === 0)
       ? {
-          ...ex,
-          topicBreakdown: buildTopicBreakdownForStudent(idx + 1, stu.track),
-        }
+        ...ex,
+        topicBreakdown: buildTopicBreakdownForStudent(idx + 1, stu.track),
+      }
       : ex
   );
   return {
@@ -2162,7 +2160,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
               teachers: parsed.teachers!,
               staffMembers:
                 Array.isArray(parsed.staffMembers) &&
-                parsed.staffMembers.length > 0
+                  parsed.staffMembers.length > 0
                   ? parsed.staffMembers
                   : INITIAL_STAFF_MEMBERS,
               classes:
@@ -2318,12 +2316,12 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         students: prev.students.map((s) =>
           s.id === studentId
             ? {
-                ...s,
-                ...patch,
-                className: targetClass
-                  ? targetClass.name
-                  : patch.className ?? s.className,
-              }
+              ...s,
+              ...patch,
+              className: targetClass
+                ? targetClass.name
+                : patch.className ?? s.className,
+            }
             : s
         ),
         teachers: prev.teachers.map((t) => ({
@@ -2374,11 +2372,11 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         classes:
           oldName && newName && oldName !== newName
             ? prev.classes.map((c) => ({
-                ...c,
-                schedule: c.schedule.map((slot) =>
-                  slot.teacher === oldName ? { ...slot, teacher: newName } : slot
-                ),
-              }))
+              ...c,
+              schedule: c.schedule.map((slot) =>
+                slot.teacher === oldName ? { ...slot, teacher: newName } : slot
+              ),
+            }))
             : prev.classes,
       };
     });
@@ -2463,11 +2461,11 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       students: prev.students.map((s) =>
         s.id === studentId
           ? {
-              ...s,
-              guidanceSessions: s.guidanceSessions.filter(
-                (g) => g.id !== sessionId
-              ),
-            }
+            ...s,
+            guidanceSessions: s.guidanceSessions.filter(
+              (g) => g.id !== sessionId
+            ),
+          }
           : s
       ),
     }));
@@ -2483,11 +2481,11 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       teachers: prev.teachers.map((t) =>
         t.id === teacherId
           ? {
-              ...t,
-              schedule: t.schedule.map((slot) =>
-                slot.id === slotId ? { ...slot, ...patch } : slot
-              ),
-            }
+            ...t,
+            schedule: t.schedule.map((slot) =>
+              slot.id === slotId ? { ...slot, ...patch } : slot
+            ),
+          }
           : t
       ),
     }));
@@ -2514,39 +2512,39 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         teachers: prev.teachers.map((t) =>
           t.id === teacherId
             ? {
-                ...t,
-                oneOnOneSlots: t.oneOnOneSlots.map((o) =>
-                  o.id === slotId
-                    ? {
-                        ...o,
-                        day: nextDay,
-                        time: nextTime,
-                        subject: nextSubject,
-                        note: nextNote,
-                      }
-                    : o
-                ),
-              }
+              ...t,
+              oneOnOneSlots: t.oneOnOneSlots.map((o) =>
+                o.id === slotId
+                  ? {
+                    ...o,
+                    day: nextDay,
+                    time: nextTime,
+                    subject: nextSubject,
+                    note: nextNote,
+                  }
+                  : o
+              ),
+            }
             : t
         ),
         students: prev.students.map((s) =>
           s.id === oldSlot.studentId
             ? {
-                ...s,
-                schedule: s.schedule.map((ss) =>
-                  ss.type === "Etüt" &&
+              ...s,
+              schedule: s.schedule.map((ss) =>
+                ss.type === "Etüt" &&
                   ss.day === oldSlot.day &&
                   ss.time === oldSlot.time &&
                   ss.teacher === teacher.name
-                    ? {
-                        ...ss,
-                        day: nextDay,
-                        time: nextTime,
-                        subject: nextSubject,
-                      }
-                    : ss
-                ),
-              }
+                  ? {
+                    ...ss,
+                    day: nextDay,
+                    time: nextTime,
+                    subject: nextSubject,
+                  }
+                  : ss
+              ),
+            }
             : s
         ),
       };
@@ -2568,19 +2566,19 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         students:
           oldName && newName && oldName !== newName
             ? prev.students.map((s) =>
-                s.classId === classId ? { ...s, className: newName } : s
-              )
+              s.classId === classId ? { ...s, className: newName } : s
+            )
             : prev.students,
         teachers:
           oldName && newName && oldName !== newName
             ? prev.teachers.map((t) => ({
-                ...t,
-                schedule: t.schedule.map((slot) =>
-                  slot.classGroup === oldName
-                    ? { ...slot, classGroup: newName }
-                    : slot
-                ),
-              }))
+              ...t,
+              schedule: t.schedule.map((slot) =>
+                slot.classGroup === oldName
+                  ? { ...slot, classGroup: newName }
+                  : slot
+              ),
+            }))
             : prev.teachers,
       };
     });
@@ -2603,11 +2601,11 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       classes: prev.classes.map((c) =>
         c.id === classId
           ? {
-              ...c,
-              schedule: c.schedule.map((slot) =>
-                slot.id === slotId ? { ...slot, ...patch } : slot
-              ),
-            }
+            ...c,
+            schedule: c.schedule.map((slot) =>
+              slot.id === slotId ? { ...slot, ...patch } : slot
+            ),
+          }
           : c
       ),
     }));
@@ -2631,9 +2629,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       students: prev.students.map((s) =>
         s.id === studentId
           ? {
-              ...s,
-              exams: [...s.exams, { ...exam, id: `ex-${Date.now()}` }],
-            }
+            ...s,
+            exams: [...s.exams, { ...exam, id: `ex-${Date.now()}` }],
+          }
           : s
       ),
     }));
@@ -2667,9 +2665,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       students: prev.students.map((s) =>
         s.id === studentId
           ? {
-              ...s,
-              schedule: [...s.schedule, { ...slot, id: `ss-${Date.now()}` }],
-            }
+            ...s,
+            schedule: [...s.schedule, { ...slot, id: `ss-${Date.now()}` }],
+          }
           : s
       ),
     }));
@@ -2684,9 +2682,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       students: prev.students.map((s) =>
         s.id === studentId
           ? {
-              ...s,
-              homework: [{ ...hw, id: `hw-${Date.now()}` }, ...s.homework],
-            }
+            ...s,
+            homework: [{ ...hw, id: `hw-${Date.now()}` }, ...s.homework],
+          }
           : s
       ),
     }));
@@ -2698,17 +2696,17 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       students: prev.students.map((s) =>
         s.id === studentId
           ? {
-              ...s,
-              homework: s.homework.map((h) =>
-                h.id === hwId
-                  ? {
-                      ...h,
-                      status:
-                        h.status === "Bekliyor" ? "Tamamlandı" : "Bekliyor",
-                    }
-                  : h
-              ),
-            }
+            ...s,
+            homework: s.homework.map((h) =>
+              h.id === hwId
+                ? {
+                  ...h,
+                  status:
+                    h.status === "Bekliyor" ? "Tamamlandı" : "Bekliyor",
+                }
+                : h
+            ),
+          }
           : s
       ),
     }));
@@ -2723,12 +2721,12 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       students: prev.students.map((s) =>
         s.id === studentId
           ? {
-              ...s,
-              studyPlan: [
-                ...s.studyPlan,
-                { ...plan, id: `sp-${Date.now()}` },
-              ],
-            }
+            ...s,
+            studyPlan: [
+              ...s.studyPlan,
+              { ...plan, id: `sp-${Date.now()}` },
+            ],
+          }
           : s
       ),
     }));
@@ -2740,11 +2738,11 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       students: prev.students.map((s) =>
         s.id === studentId
           ? {
-              ...s,
-              studyPlan: s.studyPlan.map((p) =>
-                p.id === planId ? { ...p, completed: !p.completed } : p
-              ),
-            }
+            ...s,
+            studyPlan: s.studyPlan.map((p) =>
+              p.id === planId ? { ...p, completed: !p.completed } : p
+            ),
+          }
           : s
       ),
     }));
@@ -2759,12 +2757,12 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       students: prev.students.map((s) =>
         s.id === studentId
           ? {
-              ...s,
-              guidanceSessions: [
-                { ...session, id: `gs-${Date.now()}` },
-                ...s.guidanceSessions,
-              ],
-            }
+            ...s,
+            guidanceSessions: [
+              { ...session, id: `gs-${Date.now()}` },
+              ...s.guidanceSessions,
+            ],
+          }
           : s
       ),
     }));
@@ -2785,12 +2783,12 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       students: prev.students.map((s) =>
         s.id === studentId
           ? {
-              ...s,
-              personalNotes: [
-                { id: `pn-${Date.now()}`, title, content, date: today },
-                ...(s.personalNotes ?? []),
-              ],
-            }
+            ...s,
+            personalNotes: [
+              { id: `pn-${Date.now()}`, title, content, date: today },
+              ...(s.personalNotes ?? []),
+            ],
+          }
           : s
       ),
     }));
@@ -2802,11 +2800,11 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       students: prev.students.map((s) =>
         s.id === studentId
           ? {
-              ...s,
-              personalNotes: (s.personalNotes ?? []).filter(
-                (n) => n.id !== noteId
-              ),
-            }
+            ...s,
+            personalNotes: (s.personalNotes ?? []).filter(
+              (n) => n.id !== noteId
+            ),
+          }
           : s
       ),
     }));
@@ -2885,21 +2883,21 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         ),
         classes: targetSlot
           ? prev.classes.map((c) =>
-              c.name === targetSlot.classGroup
-                ? {
-                    ...c,
-                    schedule: c.schedule.filter(
-                      (cs) =>
-                        !(
-                          cs.day === targetSlot.day &&
-                          cs.time.trim() === targetSlot.time.trim() &&
-                          cs.subject === targetSlot.subject &&
-                          cs.teacher === teacher?.name
-                        )
-                    ),
-                  }
-                : c
-            )
+            c.name === targetSlot.classGroup
+              ? {
+                ...c,
+                schedule: c.schedule.filter(
+                  (cs) =>
+                    !(
+                      cs.day === targetSlot.day &&
+                      cs.time.trim() === targetSlot.time.trim() &&
+                      cs.subject === targetSlot.subject &&
+                      cs.teacher === teacher?.name
+                    )
+                ),
+              }
+              : c
+          )
           : prev.classes,
       };
     });
@@ -2953,41 +2951,41 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         teachers: prev.teachers.map((t) =>
           t.id === teacherId && !alreadyOnTeacher
             ? {
-                ...t,
-                oneOnOneSlots: [
-                  ...t.oneOnOneSlots,
-                  {
-                    id: ooId,
-                    studentId: student.id,
-                    studentName: student.name,
-                    day,
-                    time: trimmedTime,
-                    subject: cleanSubject,
-                    note,
-                    price: sessionPrice,
-                  },
-                ],
-              }
+              ...t,
+              oneOnOneSlots: [
+                ...t.oneOnOneSlots,
+                {
+                  id: ooId,
+                  studentId: student.id,
+                  studentName: student.name,
+                  day,
+                  time: trimmedTime,
+                  subject: cleanSubject,
+                  note,
+                  price: sessionPrice,
+                },
+              ],
+            }
             : t
         ),
         students: prev.students.map((s) =>
           s.id === studentId && !alreadyOnStudent
             ? {
-                ...s,
-                agreedFee: getStudentBaseAgreedFee(s) + sessionPrice,
-                schedule: [
-                  ...s.schedule,
-                  {
-                    id: ssId,
-                    day,
-                    time: trimmedTime,
-                    subject: cleanSubject,
-                    teacher: teacher.name,
-                    room: "Birebir Etüt Odası",
-                    type: "Etüt",
-                  },
-                ],
-              }
+              ...s,
+              agreedFee: getStudentBaseAgreedFee(s) + sessionPrice,
+              schedule: [
+                ...s.schedule,
+                {
+                  id: ssId,
+                  day,
+                  time: trimmedTime,
+                  subject: cleanSubject,
+                  teacher: teacher.name,
+                  room: "Birebir Etüt Odası",
+                  type: "Etüt",
+                },
+              ],
+            }
             : s
         ),
       };
@@ -3000,9 +2998,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       const targetSlot = teacher?.oneOnOneSlots.find((o) => o.id === slotId);
       const slotPrice = targetSlot
         ? Math.max(
-            0,
-            targetSlot.price ?? teacher?.oneOnOnePrice ?? DEFAULT_ONE_ON_ONE_PRICE
-          )
+          0,
+          targetSlot.price ?? teacher?.oneOnOnePrice ?? DEFAULT_ONE_ON_ONE_PRICE
+        )
         : 0;
 
       return {
@@ -3010,32 +3008,32 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         teachers: prev.teachers.map((t) =>
           t.id === teacherId
             ? {
-                ...t,
-                oneOnOneSlots: t.oneOnOneSlots.filter((o) => o.id !== slotId),
-              }
+              ...t,
+              oneOnOneSlots: t.oneOnOneSlots.filter((o) => o.id !== slotId),
+            }
             : t
         ),
         students: targetSlot
           ? prev.students.map((s) =>
-              s.id === targetSlot.studentId
-                ? {
-                    ...s,
-                    agreedFee: Math.max(
-                      0,
-                      getStudentBaseAgreedFee(s) - slotPrice
-                    ),
-                    schedule: s.schedule.filter(
-                      (ss) =>
-                        !(
-                          ss.type === "Etüt" &&
-                          ss.day === targetSlot.day &&
-                          ss.time === targetSlot.time &&
-                          ss.teacher === teacher?.name
-                        )
-                    ),
-                  }
-                : s
-            )
+            s.id === targetSlot.studentId
+              ? {
+                ...s,
+                agreedFee: Math.max(
+                  0,
+                  getStudentBaseAgreedFee(s) - slotPrice
+                ),
+                schedule: s.schedule.filter(
+                  (ss) =>
+                    !(
+                      ss.type === "Etüt" &&
+                      ss.day === targetSlot.day &&
+                      ss.time === targetSlot.time &&
+                      ss.teacher === teacher?.name
+                    )
+                ),
+              }
+              : s
+          )
           : prev.students,
       };
     });
@@ -3160,9 +3158,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         classes: prev.classes.map((c) =>
           c.id === classId
             ? {
-                ...c,
-                schedule: [...c.schedule, ...mapped],
-              }
+              ...c,
+              schedule: [...c.schedule, ...mapped],
+            }
             : c
         ),
         teachers: prev.teachers.map((t) => {
@@ -3310,21 +3308,21 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         teachers:
           cls && targetSlot
             ? prev.teachers.map((t) =>
-                t.name === targetSlot.teacher
-                  ? {
-                      ...t,
-                      schedule: t.schedule.filter(
-                        (ts) =>
-                          !(
-                            ts.day === targetSlot.day &&
-                            ts.time.trim() === targetSlot.time.trim() &&
-                            ts.classGroup === cls.name &&
-                            ts.subject === targetSlot.subject
-                          )
-                      ),
-                    }
-                  : t
-              )
+              t.name === targetSlot.teacher
+                ? {
+                  ...t,
+                  schedule: t.schedule.filter(
+                    (ts) =>
+                      !(
+                        ts.day === targetSlot.day &&
+                        ts.time.trim() === targetSlot.time.trim() &&
+                        ts.classGroup === cls.name &&
+                        ts.subject === targetSlot.subject
+                      )
+                  ),
+                }
+                : t
+            )
             : prev.teachers,
       };
     });
