@@ -57,19 +57,19 @@ const VIEW_META: Record<
     desc: "Tüm öğrenci tahsilatları, öğretmen hakediş ödemeleri ve kurum giderlerini tek ekrandan izleyin.",
   },
   receivables: {
-    eyebrow: "Gelir & Taksit Takibi",
-    title: "Öğrenci Tahsilatları",
-    desc: "Öğrencilerden alınacak taksitler, ödenen tutarlar ve geciken ödemeleri buradan yönetin.",
+    eyebrow: "Öğrenci Ücret Alımı",
+    title: "Ödeme Al (Öğrenci Tahsilatı)",
+    desc: "Mevcut öğrencilerden birini seçerek taksit veya kitap/deneme ödemesi alın.",
   },
   salaries: {
-    eyebrow: "Gider & Hakediş",
-    title: "Öğretmen Maaş & Hakediş Ödemeleri",
-    desc: "Öğretmenlerin haftalık ders saatlerine göre hakedişlerini ve yapılan maaş ödemelerini takip edin.",
+    eyebrow: "Personel Hakedişleri",
+    title: "Öğretmen Maaş & Ücret Ödemeleri",
+    desc: "Mevcut öğretmenlerden birini seçerek ders saati hakedişi ve maaş ödemesi yapın.",
   },
   expenses: {
-    eyebrow: "Kurum İşletme Giderleri",
-    title: "Kira, Fatura & Genel Giderler",
-    desc: "Bina kirası, faturalar, kitap-deneme baskı ve diğer işletme giderlerini yönetin.",
+    eyebrow: "Genel Gelir & Gider",
+    title: "Kurum Gelir & Giderleri",
+    desc: "Öğrenci taksitlerinden bağımsız olarak kira, fatura, işletme giderleri ve diğer kurum gelirlerini yönetin.",
   },
 };
 
@@ -166,11 +166,17 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
 
   const scopedTxs = useMemo(() => {
     return accountingTxs.filter((tx) => {
-      if (view === "receivables") return tx.type === "Gelir";
+      if (view === "receivables")
+        return (
+          tx.type === "Gelir" &&
+          (tx.category === "Kayıt / Taksit" || tx.category === "Kitap & Deneme")
+        );
       if (view === "salaries")
         return tx.type === "Gider" && tx.category === "Personel Maaşı";
       if (view === "expenses")
-        return tx.type === "Gider" && tx.category !== "Personel Maaşı";
+        return (
+          tx.category !== "Kayıt / Taksit" && tx.category !== "Personel Maaşı"
+        );
       return true;
     });
   }, [accountingTxs, view]);
@@ -337,40 +343,44 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
         >
           <div className="flex items-center justify-between border-b border-[#E9EBEE] pb-3">
             <h2 className="font-editorial text-xl font-semibold text-[#11284B]">
-              Yeni Kayıt Oluştur
+              {view === "receivables"
+                ? "Öğrenciden Ödeme Al"
+                : view === "salaries"
+                ? "Öğretmen Ücreti Öde"
+                : "Yeni Gelir / Gider Kaydı"}
             </h2>
-            <div className="inline-flex rounded-lg border border-[#DCE4EE] bg-[#FCFBF8] p-0.5 text-xs font-bold">
-              <button
-                type="button"
-                onClick={() => {
-                  setTxType("Gelir");
-                  setTxCategory("Kayıt / Taksit");
-                }}
-                className={`rounded-md px-3 py-1 transition ${
-                  txType === "Gelir"
-                    ? "bg-[#135D43] text-white"
-                    : "text-[#64748B]"
-                }`}
-              >
-                Gelir (+)
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setTxType("Gider");
-                  setTxCategory(
-                    view === "salaries" ? "Personel Maaşı" : "Kira & Aidat"
-                  );
-                }}
-                className={`rounded-md px-3 py-1 transition ${
-                  txType === "Gider"
-                    ? "bg-rose-600 text-white"
-                    : "text-[#64748B]"
-                }`}
-              >
-                Gider (−)
-              </button>
-            </div>
+            {view !== "receivables" && view !== "salaries" && (
+              <div className="inline-flex rounded-lg border border-[#DCE4EE] bg-[#FCFBF8] p-0.5 text-xs font-bold">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTxType("Gelir");
+                    setTxCategory("Diğer");
+                  }}
+                  className={`rounded-md px-3 py-1 transition ${
+                    txType === "Gelir"
+                      ? "bg-[#135D43] text-white"
+                      : "text-[#64748B]"
+                  }`}
+                >
+                  Gelir (+)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTxType("Gider");
+                    setTxCategory("Kira & Aidat");
+                  }}
+                  className={`rounded-md px-3 py-1 transition ${
+                    txType === "Gider"
+                      ? "bg-rose-600 text-white"
+                      : "text-[#64748B]"
+                  }`}
+                >
+                  Gider (−)
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
@@ -405,7 +415,14 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                 }
                 className="w-full rounded-lg border border-[#DCE4EE] bg-[#FAF8F5] px-3 py-2 text-[#11284B]"
               >
-                {CATEGORIES.map((c) => (
+                {(view === "receivables"
+                  ? (["Kayıt / Taksit", "Kitap & Deneme"] as const)
+                  : view === "salaries"
+                  ? (["Personel Maaşı"] as const)
+                  : view === "expenses"
+                  ? (["Kira & Aidat", "Fatura & İşletme", "Kitap & Deneme", "Diğer"] as const)
+                  : CATEGORIES
+                ).map((c) => (
                   <option key={c} value={c}>
                     {c}
                   </option>
@@ -546,7 +563,13 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
             className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#11284B] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#1a3a6b]"
           >
             <Plus className="h-4 w-4" />
-            <span>Kayıt Ekle</span>
+            <span>
+              {view === "receivables"
+                ? "Ödemeyi Kaydet"
+                : view === "salaries"
+                ? "Öğretmen Ödemesini Kaydet"
+                : "Kayıt Ekle"}
+            </span>
           </button>
         </form>
 

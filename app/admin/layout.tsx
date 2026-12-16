@@ -88,25 +88,25 @@ const ACCOUNTING_NAV: SidebarNavItem[] = [
     label: "Muhasebe Özeti",
     href: "/admin/accounting",
     icon: Wallet,
-    section: "Finansal Yönetim",
+    section: "Genel Durum",
   },
   {
-    label: "Öğrenci Tahsilatları",
+    label: "Ödeme Al",
     href: "/admin/accounting/receivables",
     icon: CreditCard,
-    section: "Gelir & Tahsilat",
+    section: "Öğrenci Ücret Alımı",
   },
   {
     label: "Öğretmen Ödemeleri",
     href: "/admin/accounting/salaries",
     icon: Banknote,
-    section: "Gider & Hakediş",
+    section: "Gelir & Gider",
   },
   {
-    label: "Kurum Giderleri",
+    label: "Kurum Gelir & Gider",
     href: "/admin/accounting/expenses",
     icon: Receipt,
-    section: "Gider & Hakediş",
+    section: "Gelir & Gider",
   },
 ];
 
