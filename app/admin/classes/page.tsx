@@ -489,8 +489,8 @@ export default function AdminClassesPage() {
                     onClick={() => setSelectedClassId(cls.id)}
                     className={`flex w-full items-center justify-between gap-4 rounded-xl border p-4 text-left transition ${
                       isSelected
-                        ? "border-[#0E4D3A] bg-[#F2FAF6] shadow-xs ring-1 ring-[#0E4D3A]/20"
-                        : "border-[#E2E8F0] bg-[#FAF8F5]/60 hover:border-[#11284B]/30 hover:bg-white"
+                        ? "border-[#0E4D3A] bg-[#F2FAF6] shadow-xs ring-1 ring-[#0E4D3A]/20 dark:border-[#34D399]/40 dark:bg-[#0F251E]"
+                        : "border-[#E2E8F0] bg-[#FAF8F5]/60 hover:border-[#11284B]/30 hover:bg-white dark:border-[#1F2E47] dark:bg-[#0E1626] dark:hover:bg-[#162238]"
                     }`}
                   >
                     <div className="flex items-center gap-3.5 min-w-0">

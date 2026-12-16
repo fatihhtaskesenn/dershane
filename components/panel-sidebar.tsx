@@ -150,8 +150,8 @@ export function PanelSidebar({
                         ? "border-[#0E4D3A] bg-gradient-to-r from-[#0E4D3A] via-[#135D43] to-[#1A7455] text-white shadow-md"
                         : "border-[#4E203D] bg-gradient-to-r from-[#4E203D] via-[#61274C] to-[#723059] text-white shadow-md"
                       : isGold
-                      ? "border-[#D9A74A] bg-gradient-to-r from-[#FFFBEB] via-[#FEF3C7]/75 to-[#FFF8E1] text-[#78530A] shadow-2xs hover:border-[#B18A52] hover:shadow-sm"
-                      : "border-[#D8A8C2] bg-gradient-to-r from-[#FDF4F8] to-[#F9EAF1] text-[#4E203D] shadow-2xs hover:border-[#4E203D] hover:shadow-sm"
+                      ? "border-[#D9A74A] bg-gradient-to-r from-[#FFFBEB] via-[#FEF3C7]/75 to-[#FFF8E1] text-[#78530A] shadow-2xs hover:border-[#B18A52] hover:shadow-sm dark:border-[#4D3B18] dark:from-[#1F1A10] dark:via-[#262013] dark:to-[#1B170F] dark:text-[#FCD34D]"
+                      : "border-[#D8A8C2] bg-gradient-to-r from-[#FDF4F8] to-[#F9EAF1] text-[#4E203D] shadow-2xs hover:border-[#4E203D] hover:shadow-sm dark:border-[#5C2D49] dark:from-[#24131E] dark:to-[#2C1725] dark:text-[#F5B8D9]"
                   )}
                 >
                   <span className="flex items-center gap-2.5">
@@ -161,8 +161,8 @@ export function PanelSidebar({
                         mode.active
                           ? "bg-white/15 text-[#E8C483]"
                           : isGold
-                          ? "bg-[#FDE68A]/80 text-[#8A6508]"
-                          : "bg-white text-[#4E203D] shadow-2xs"
+                          ? "bg-[#FDE68A]/80 text-[#8A6508] dark:bg-[#2E2614] dark:text-[#FCD34D]"
+                          : "bg-white text-[#4E203D] shadow-2xs dark:bg-[#3A1E30] dark:text-[#F5B8D9]"
                       )}
                     >
                       <MIcon className="h-4 w-4" />
@@ -178,8 +178,8 @@ export function PanelSidebar({
                       className={cn(
                         "rounded-md px-2 py-0.5 text-[10px] font-bold transition-transform group-hover:translate-x-0.5",
                         isGold
-                          ? "bg-white/80 text-[#8A6508]"
-                          : "bg-white/80 text-[#4E203D]"
+                          ? "bg-white/80 text-[#8A6508] dark:bg-[#2E2614] dark:text-[#FCD34D]"
+                          : "bg-white/80 text-[#4E203D] dark:bg-[#3A1E30] dark:text-[#F5B8D9]"
                       )}
                     >
                       Geç →

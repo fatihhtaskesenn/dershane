@@ -129,8 +129,19 @@ html.dark .bg-\[\#FCFBF8\]\/95 {
   background-color: rgba(17, 26, 44, 0.94) !important;
 }
 
-html.dark .bg-\[\#FAF8F5\]\/70 {
-  background-color: rgba(14, 22, 38, 0.7) !important;
+html.dark .bg-\[\#FAF8F5\]\/70,
+html.dark .bg-\[\#FAF8F5\]\/60,
+html.dark .bg-\[\#FAF8F5\]\/80,
+html.dark .bg-\[\#FAF8F5\]\/50,
+html.dark .bg-\[\#F8FAFC\]\/80,
+html.dark .bg-\[\#F8FAFC\]\/60 {
+  background-color: rgba(14, 22, 38, 0.85) !important;
+}
+
+html.dark .bg-\[\#11284B\]\/10,
+html.dark .bg-\[\#11284B\]\/15,
+html.dark .bg-\[\#203B5C\]\/10 {
+  background-color: #1A2B45 !important;
 }
 
 html.dark .bg-\[\#FFFDF7\],
@@ -264,6 +275,7 @@ html.dark .text-emerald-800 {
 html.dark .text-\[\#92400E\],
 html.dark .text-\[\#8A6508\],
 html.dark .text-\[\#9A743E\],
+html.dark .text-\[\#B45309\],
 html.dark .text-amber-700,
 html.dark .text-amber-800 {
   color: #FBBF24 !important;
