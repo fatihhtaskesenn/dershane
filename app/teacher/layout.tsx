@@ -1,7 +1,13 @@
 "use client";
 
 import React from "react";
-import { CalendarDays, ClipboardList, LayoutDashboard, Users } from "lucide-react";
+import {
+  CalendarDays,
+  ClipboardList,
+  LayoutDashboard,
+  UserCheck,
+  Users,
+} from "lucide-react";
 import { PanelSidebar, type SidebarNavItem } from "@/components/panel-sidebar";
 import { isGuidanceRole, useCampus } from "@/lib/campus-store";
 
@@ -23,6 +29,11 @@ export default function TeacherLayout({
       label: "Öğrenciler & Netler",
       href: "/teacher/students",
       icon: Users,
+    },
+    {
+      label: "Yoklama Al",
+      href: "/teacher/attendance",
+      icon: UserCheck,
     },
     ...(showHomeworkTab
       ? [

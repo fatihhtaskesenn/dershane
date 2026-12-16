@@ -283,6 +283,19 @@ export interface AccountingTransaction {
   paymentMethod: "Havale / EFT" | "Kredi Kartı" | "Nakit";
 }
 
+export interface AttendanceRecord {
+  id: string;
+  date: string;
+  classId: string;
+  className: string;
+  lessonLabel: string;
+  teacherId: string;
+  teacherName: string;
+  presentStudentIds: string[];
+  absentStudentIds: string[];
+  createdAt: string;
+}
+
 export interface StaffMember {
   id: string;
   name: string;
@@ -299,6 +312,7 @@ interface CampusState {
   announcements: CampusAnnouncement[];
   contactMessages: ContactMessage[];
   accountingTxs: AccountingTransaction[];
+  attendanceRecords: AttendanceRecord[];
   siteContent: SiteContentConfig;
   packages: CoursePackage[];
   activeStudentId: string;
@@ -1849,6 +1863,10 @@ interface CampusContextValue {
   addStaffMember: (staff: Omit<StaffMember, "id">) => void;
   updateStaffMember: (id: string, patch: Partial<Omit<StaffMember, "id">>) => void;
   deleteStaffMember: (id: string) => void;
+  attendanceRecords: AttendanceRecord[];
+  saveAttendanceRecord: (
+    record: Omit<AttendanceRecord, "id" | "createdAt">
+  ) => void;
 }
 
 const CampusContext = createContext<CampusContextValue | null>(null);
@@ -1862,6 +1880,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
     announcements: INITIAL_ANNOUNCEMENTS,
     contactMessages: INITIAL_CONTACT_MESSAGES,
     accountingTxs: INITIAL_ACCOUNTING_TXS,
+    attendanceRecords: [],
     siteContent: INITIAL_SITE_CONTENT,
     packages: COURSE_PACKAGES,
     activeStudentId: INITIAL_STUDENTS[0]?.id ?? "",
@@ -1902,6 +1921,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
               accountingTxs: Array.isArray(parsed.accountingTxs)
                 ? parsed.accountingTxs
                 : INITIAL_ACCOUNTING_TXS,
+              attendanceRecords: Array.isArray(parsed.attendanceRecords)
+                ? parsed.attendanceRecords
+                : [],
               siteContent: parsed.siteContent ?? INITIAL_SITE_CONTENT,
               packages:
                 Array.isArray(parsed.packages) && parsed.packages.length > 0
@@ -3172,6 +3194,47 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const saveAttendanceRecord: CampusContextValue["saveAttendanceRecord"] = (
+    record
+  ) => {
+    persist((prev) => {
+      const nextRecord: AttendanceRecord = {
+        ...record,
+        id: `att-${Date.now()}`,
+        createdAt: new Date().toISOString(),
+      };
+      const existingIdx = prev.attendanceRecords.findIndex(
+        (r) =>
+          r.date === record.date &&
+          r.classId === record.classId &&
+          r.lessonLabel === record.lessonLabel
+      );
+      const nextRecords =
+        existingIdx >= 0
+          ? prev.attendanceRecords.map((r, i) =>
+              i === existingIdx ? nextRecord : r
+            )
+          : [nextRecord, ...prev.attendanceRecords];
+
+      const presentSet = new Set(record.presentStudentIds);
+      const absentSet = new Set(record.absentStudentIds);
+
+      return {
+        ...prev,
+        attendanceRecords: nextRecords,
+        students: prev.students.map((s) => {
+          if (!presentSet.has(s.id) && !absentSet.has(s.id)) return s;
+          const isPresent = presentSet.has(s.id);
+          const nextAttendance = Math.max(
+            0,
+            Math.min(100, Math.round((s.attendance * 9 + (isPresent ? 100 : 0)) / 10))
+          );
+          return { ...s, attendance: nextAttendance };
+        }),
+      };
+    });
+  };
+
   const activeStudent =
     state.students.find((s) => s.id === state.activeStudentId) ??
     state.students[0];
@@ -3189,6 +3252,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         announcements: state.announcements,
         contactMessages: state.contactMessages,
         accountingTxs: state.accountingTxs,
+        attendanceRecords: state.attendanceRecords,
         siteContent: state.siteContent,
         packages: state.packages,
         activeStudent,
@@ -3249,6 +3313,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         addStaffMember,
         updateStaffMember,
         deleteStaffMember,
+        saveAttendanceRecord,
       }}
     >
       {children}
