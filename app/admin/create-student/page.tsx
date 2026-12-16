@@ -21,7 +21,7 @@ function toSlugUsername(fullName: string) {
 }
 
 export default function AdminCreateStudentPage() {
-  const { students, teachers, classes, addStudent } = useCampus();
+  const { students, teachers, classes, packages, addStudent } = useCampus();
 
   const [stuSearch, setStuSearch] = useState("");
   const [stuName, setStuName] = useState("");
@@ -36,6 +36,10 @@ export default function AdminCreateStudentPage() {
   const [stuPhone, setStuPhone] = useState("+90 532 000 00 00");
   const [stuTarget, setStuTarget] = useState("");
   const [stuClassId, setStuClassId] = useState(classes[0]?.id ?? "");
+  const [stuPackage, setStuPackage] = useState(
+    packages[0]?.title ?? "12. Sınıf Örgün YKS Paketi"
+  );
+  const [stuAgreedFee, setStuAgreedFee] = useState("72000");
   const guidanceTeachers = teachers.filter((t) => isGuidanceRole(t));
   const branchTeachers = teachers.filter((t) => !isGuidanceRole(t));
 
@@ -80,6 +84,8 @@ export default function AdminCreateStudentPage() {
       branchTeacherId: brTch?.id ?? "",
       branchTeacherName: brTch?.name ?? "Atanmadı",
       phone: stuPhone.trim(),
+      enrolledPackage: stuPackage.trim() || "12. Sınıf Örgün YKS Paketi",
+      agreedFee: Math.max(0, Number(stuAgreedFee) || 72000),
       attendance: 100,
       status: "Aktif",
     });
@@ -227,12 +233,31 @@ export default function AdminCreateStudentPage() {
             ))
           )}
         </select>
+        <select
+          value={stuPackage}
+          onChange={(e) => setStuPackage(e.target.value)}
+          className="rounded-md border border-[#DCE4EE] bg-[#F8FAFC] px-3 py-2.5 text-xs"
+        >
+          {packages.map((p) => (
+            <option key={p.slug} value={p.title}>
+              Paket: {p.title}
+            </option>
+          ))}
+        </select>
+        <input
+          type="number"
+          min={0}
+          placeholder="Anlaşılan Ücret (₺)"
+          value={stuAgreedFee}
+          onChange={(e) => setStuAgreedFee(e.target.value)}
+          className="rounded-md border border-[#DCE4EE] bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-[#135D43]"
+        />
         <input
           type="text"
           placeholder="Hedef Bölüm"
           value={stuTarget}
           onChange={(e) => setStuTarget(e.target.value)}
-          className="rounded-md border border-[#DCE4EE] bg-[#F8FAFC] px-3 py-2.5 text-xs sm:col-span-2 lg:col-span-3"
+          className="rounded-md border border-[#DCE4EE] bg-[#F8FAFC] px-3 py-2.5 text-xs"
         />
         <button
           type="submit"

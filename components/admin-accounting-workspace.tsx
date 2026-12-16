@@ -5,9 +5,12 @@ import {
   ArrowDownRight,
   ArrowUpRight,
   Banknote,
+  BookOpen,
   CheckCircle2,
   Clock,
   CreditCard,
+  Package,
+  Pencil,
   Plus,
   Receipt,
   Search,
@@ -80,6 +83,8 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
     students,
     teachers,
     classes,
+    packages,
+    updateStudent,
     addAccountingTx,
     toggleAccountingTxStatus,
     deleteAccountingTx,
@@ -89,6 +94,9 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
   const [selectedStudentId, setSelectedStudentId] = useState<string>(
     students[0]?.id ?? ""
   );
+  const [editingContract, setEditingContract] = useState(false);
+  const [contractFeeInput, setContractFeeInput] = useState("");
+  const [contractPkgInput, setContractPkgInput] = useState("");
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>(
     teachers[0]?.id ?? ""
   );
@@ -386,9 +394,21 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                   const paidSum = stuTxs
                     .filter((t) => t.status === "Ödendi")
                     .reduce((s, t) => s + t.amount, 0);
-                  const pendingSum = stuTxs
-                    .filter((t) => t.status !== "Ödendi")
-                    .reduce((s, t) => s + t.amount, 0);
+                  const agreedFee =
+                    stu.agreedFee ??
+                    (stu.grade === "Mezun (YKS)"
+                      ? 78000
+                      : stu.grade === "11. Sınıf"
+                      ? 64000
+                      : 72000);
+                  const pkgName =
+                    stu.enrolledPackage ??
+                    (stu.grade === "Mezun (YKS)"
+                      ? "Mezun YKS Tam Gün Paketi"
+                      : stu.grade === "11. Sınıf"
+                      ? "11. Sınıf Erken Hazırlık Paketi"
+                      : "12. Sınıf Örgün YKS Paketi");
+                  const remaining = Math.max(0, agreedFee - paidSum);
 
                   return (
                     <button
@@ -396,31 +416,38 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                       type="button"
                       onClick={() => {
                         setSelectedStudentId(stu.id);
+                        setEditingContract(false);
                         setTxTitle("");
                       }}
-                      className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs transition ${
+                      className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs transition ${
                         isActive
-                          ? "border-l-4 border-l-[#135D43] bg-[#EAF6F0]/70"
+                          ? "border-l-[3px] border-l-[#135D43] bg-[#F2F8F5]"
                           : "hover:bg-[#FAF8F5]"
                       }`}
                     >
                       <div className="min-w-0">
-                        <p className="truncate font-bold text-[#11284B]">
+                        <p className="truncate font-semibold text-[#11284B]">
                           {stu.name}
                         </p>
-                        <p className="truncate text-[11px] text-[#64748B]">
-                          {stu.className} · No: {stu.studentNo}
+                        <p className="mt-0.5 truncate text-[11px] text-[#64748B]">
+                          {stu.className} · {pkgName}
                         </p>
                       </div>
-                      <div className="flex shrink-0 flex-col items-end gap-0.5 text-[10px] font-bold">
-                        <span className="rounded bg-white px-2 py-0.5 text-[#135D43] ring-1 ring-[#BBE0CE]">
-                          Ödenen: {formatCurrency(paidSum)}
+                      <div className="flex shrink-0 flex-col items-end gap-0.5 text-[10px]">
+                        <span className="font-bold text-[#11284B]">
+                          Anlaşılan: {formatCurrency(agreedFee)}
                         </span>
-                        {pendingSum > 0 && (
-                          <span className="rounded bg-amber-50 px-2 py-0.5 text-amber-700">
-                            Bekleyen: {formatCurrency(pendingSum)}
-                          </span>
-                        )}
+                        <span
+                          className={`font-semibold ${
+                            remaining === 0
+                              ? "text-[#135D43]"
+                              : "text-[#92400E]"
+                          }`}
+                        >
+                          {remaining === 0
+                            ? "Tamamlandı"
+                            : `Kalan: ${formatCurrency(remaining)}`}
+                        </span>
                       </div>
                     </button>
                   );
@@ -429,68 +456,253 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
             </div>
           </div>
 
-          {/* RIGHT: Selected Student Payment History + Take Payment Form */}
+          {/* RIGHT: Selected Student Contract, Package, 1-on-1s, Payments & Take Payment */}
           {selectedStudent && (
-            <div className="space-y-5 lg:col-span-7">
-              {/* Selected Student Header & Totals */}
+            <div className="space-y-4 lg:col-span-7">
               {(() => {
                 const paid = selectedStudentTxs
                   .filter((t) => t.status === "Ödendi")
                   .reduce((s, t) => s + t.amount, 0);
-                const pending = selectedStudentTxs
-                  .filter((t) => t.status !== "Ödendi")
-                  .reduce((s, t) => s + t.amount, 0);
+                const agreedFee =
+                  selectedStudent.agreedFee ??
+                  (selectedStudent.grade === "Mezun (YKS)"
+                    ? 78000
+                    : selectedStudent.grade === "11. Sınıf"
+                    ? 64000
+                    : 72000);
+                const pkgName =
+                  selectedStudent.enrolledPackage ??
+                  (selectedStudent.grade === "Mezun (YKS)"
+                    ? "Mezun YKS Tam Gün Paketi"
+                    : selectedStudent.grade === "11. Sınıf"
+                    ? "11. Sınıf Erken Hazırlık Paketi"
+                    : "12. Sınıf Örgün YKS Paketi");
+                const remaining = Math.max(0, agreedFee - paid);
+                const paidPct =
+                  agreedFee > 0
+                    ? Math.min(100, Math.round((paid / agreedFee) * 100))
+                    : 0;
+
+                const studentOneOnOnes = teachers.flatMap((t) =>
+                  t.oneOnOneSlots
+                    .filter(
+                      (oo) =>
+                        oo.studentId === selectedStudent.id ||
+                        oo.studentName === selectedStudent.name
+                    )
+                    .map((oo) => ({ ...oo, teacherName: t.name }))
+                );
 
                 return (
-                  <div className="rounded-2xl border border-[#DCE4EE] bg-white p-5 shadow-2xs">
-                    <div className="flex flex-wrap items-center justify-between gap-3">
-                      <div className="flex items-center gap-3">
-                        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#11284B] text-[#E8C483]">
-                          <User className="h-5 w-5" />
-                        </span>
-                        <div>
-                          <h2 className="font-editorial text-2xl font-semibold text-[#11284B]">
-                            {selectedStudent.name}
-                          </h2>
-                          <p className="text-xs text-[#64748B]">
-                            {selectedStudent.className} · No:{" "}
-                            {selectedStudent.studentNo} · Veli:{" "}
-                            {selectedStudent.parentName} ({selectedStudent.phone})
+                  <>
+                    {/* 1. Refined Student Contract & Summary Card */}
+                    <div className="rounded-2xl border border-[#DCE4EE] bg-white p-5 shadow-2xs">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#F4F7FA] text-[#11284B]">
+                            <User className="h-5 w-5" />
+                          </span>
+                          <div>
+                            <h2 className="font-editorial text-xl font-semibold text-[#11284B] sm:text-2xl">
+                              {selectedStudent.name}
+                            </h2>
+                            <p className="text-xs text-[#64748B]">
+                              {selectedStudent.className} · No:{" "}
+                              {selectedStudent.studentNo} · Veli:{" "}
+                              {selectedStudent.parentName} (
+                              {selectedStudent.phone})
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setContractFeeInput(String(agreedFee));
+                            setContractPkgInput(pkgName);
+                            setEditingContract((v) => !v);
+                          }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#DCE4EE] bg-[#FCFBF8] px-2.5 py-1.5 text-[11px] font-semibold text-[#203B5C] hover:border-[#B18A52]"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          <span>Sözleşmeyi Düzenle</span>
+                        </button>
+                      </div>
+
+                      {editingContract && (
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            updateStudent(selectedStudent.id, {
+                              agreedFee: Math.max(
+                                0,
+                                Number(contractFeeInput) || agreedFee
+                              ),
+                              enrolledPackage: contractPkgInput.trim() || pkgName,
+                            });
+                            setEditingContract(false);
+                          }}
+                          className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-[#DCE4EE] bg-[#FAF8F5] p-3 text-xs sm:grid-cols-3"
+                        >
+                          <select
+                            value={contractPkgInput}
+                            onChange={(e) => setContractPkgInput(e.target.value)}
+                            className="rounded-lg border border-[#DCE4EE] bg-white px-2.5 py-1.5"
+                          >
+                            {packages.map((p) => (
+                              <option key={p.slug} value={p.title}>
+                                {p.title}
+                              </option>
+                            ))}
+                            {!packages.some(
+                              (p) => p.title === contractPkgInput
+                            ) && (
+                              <option value={contractPkgInput}>
+                                {contractPkgInput}
+                              </option>
+                            )}
+                          </select>
+                          <input
+                            type="number"
+                            min={0}
+                            value={contractFeeInput}
+                            onChange={(e) => setContractFeeInput(e.target.value)}
+                            placeholder="Anlaşılan Ücret (₺)"
+                            className="rounded-lg border border-[#DCE4EE] bg-white px-2.5 py-1.5 font-bold text-[#135D43]"
+                          />
+                          <div className="flex gap-1.5">
+                            <button
+                              type="submit"
+                              className="flex-1 rounded-lg bg-[#135D43] px-3 py-1.5 font-bold text-white"
+                            >
+                              Kaydet
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingContract(false)}
+                              className="rounded-lg border border-[#DCE4EE] bg-white px-2.5 py-1.5 text-[#64748B]"
+                            >
+                              İptal
+                            </button>
+                          </div>
+                        </form>
+                      )}
+
+                      <div className="mt-4 grid grid-cols-3 gap-2.5 text-xs">
+                        <div className="rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] px-3.5 py-2.5">
+                          <p className="text-[10px] font-semibold text-[#64748B] uppercase">
+                            Anlaşılan Fiyat
+                          </p>
+                          <p className="mt-0.5 text-base font-bold text-[#11284B]">
+                            {formatCurrency(agreedFee)}
+                          </p>
+                        </div>
+                        <div className="rounded-xl border border-[#D5E6DD] bg-[#F4FAF7] px-3.5 py-2.5">
+                          <p className="text-[10px] font-semibold text-[#135D43] uppercase">
+                            Ödenen Toplam
+                          </p>
+                          <p className="mt-0.5 text-base font-bold text-[#135D43]">
+                            {formatCurrency(paid)}
+                          </p>
+                        </div>
+                        <div className="rounded-xl border border-[#F3E5C8] bg-[#FFFDF7] px-3.5 py-2.5">
+                          <p className="text-[10px] font-semibold text-[#92400E] uppercase">
+                            Kalan Bakiye
+                          </p>
+                          <p className="mt-0.5 text-base font-bold text-[#92400E]">
+                            {formatCurrency(remaining)}
                           </p>
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap gap-2 text-xs font-bold">
-                        <div className="rounded-xl border border-[#BBE0CE] bg-[#EAF6F0] px-3.5 py-2 text-[#135D43]">
-                          <p className="text-[10px] uppercase opacity-75">
-                            Toplam Ödenen
-                          </p>
-                          <p className="text-base">{formatCurrency(paid)}</p>
+                      <div className="mt-3">
+                        <div className="mb-1 flex justify-between text-[10px] font-semibold text-[#64748B]">
+                          <span>Tahsilat İlerlemesi</span>
+                          <span>%{paidPct}</span>
                         </div>
-                        <div className="rounded-xl border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2 text-[#92400E]">
-                          <p className="text-[10px] uppercase opacity-75">
-                            Bekleyen / Geciken
-                          </p>
-                          <p className="text-base">{formatCurrency(pending)}</p>
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
+                          <div
+                            className="h-full rounded-full bg-[#135D43] transition-all"
+                            style={{ width: `${paidPct}%` }}
+                          />
                         </div>
                       </div>
                     </div>
-                  </div>
+
+                    {/* 2. Enrolled Package & 1-on-1 Sessions */}
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      <div className="rounded-2xl border border-[#DCE4EE] bg-white p-4 shadow-2xs">
+                        <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#64748B] uppercase">
+                          <Package className="h-3.5 w-3.5 text-[#B18A52]" />
+                          <span>Kayıtlı Eğitim Paketi</span>
+                        </p>
+                        <p className="mt-1.5 text-sm font-bold text-[#11284B]">
+                          {pkgName}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#64748B]">
+                          Alan: {selectedStudent.track} · {selectedStudent.grade}
+                        </p>
+                      </div>
+
+                      <div className="rounded-2xl border border-[#DCE4EE] bg-white p-4 shadow-2xs">
+                        <p className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#64748B] uppercase">
+                          <BookOpen className="h-3.5 w-3.5 text-[#135D43]" />
+                          <span>Aldığı Birebirler ({studentOneOnOnes.length})</span>
+                        </p>
+                        {studentOneOnOnes.length === 0 ? (
+                          <p className="mt-1.5 text-xs text-[#94A3B8]">
+                            Henüz planlanmış birebir dersi yok.
+                          </p>
+                        ) : (
+                          <div className="mt-1.5 max-h-20 space-y-1 overflow-y-auto text-[11px]">
+                            {studentOneOnOnes.map((oo) => (
+                              <p
+                                key={oo.id}
+                                className="truncate text-[#203B5C]"
+                              >
+                                <strong>{oo.subject}</strong> · {oo.teacherName}{" "}
+                                <span className="text-[#64748B]">
+                                  ({oo.day} {oo.time.split(" - ")[0]})
+                                </span>
+                              </p>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </>
                 );
               })()}
 
-              {/* Take Payment Form for Selected Student */}
+              {/* 3. Take Payment Form (Select Student & Pay) */}
               <form
                 onSubmit={handleStudentPaymentSubmit}
-                className="space-y-4 rounded-2xl border border-[#BBE0CE] bg-white p-5 shadow-2xs"
+                className="space-y-3.5 rounded-2xl border border-[#D5E6DD] bg-white p-5 shadow-2xs"
               >
-                <div className="border-b border-[#E9EBEE] pb-3">
-                  <h3 className="font-editorial text-lg font-semibold text-[#11284B]">
-                    {selectedStudent.name} Adına Yeni Ödeme Al
-                  </h3>
-                  <p className="text-xs text-[#64748B]">
-                    Ödeme doğrudan seçili öğrencinin hesabına işlenir.
-                  </p>
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#F1F5F9] pb-3">
+                  <div>
+                    <h3 className="font-editorial text-lg font-semibold text-[#11284B]">
+                      Öğrenci Ödemesi Al
+                    </h3>
+                    <p className="text-[11px] text-[#64748B]">
+                      Öğrenciyi seçip ödeme tutarını girin.
+                    </p>
+                  </div>
+                  <select
+                    value={selectedStudent.id}
+                    onChange={(e) => {
+                      setSelectedStudentId(e.target.value);
+                      setEditingContract(false);
+                      setTxTitle("");
+                    }}
+                    className="rounded-lg border border-[#DCE4EE] bg-[#FAF8F5] px-3 py-1.5 text-xs font-bold text-[#11284B]"
+                  >
+                    {students.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.className})
+                      </option>
+                    ))}
+                  </select>
                 </div>
 
                 <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2 lg:grid-cols-3">

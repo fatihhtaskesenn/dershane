@@ -124,6 +124,8 @@ export interface StudentAccount {
   branchTeacherId?: string;
   branchTeacherName?: string;
   phone: string;
+  enrolledPackage?: string;
+  agreedFee?: number;
   attendance: number;
   status: "Aktif" | "İzinli";
   exams: StudentExamRecord[];
@@ -1649,6 +1651,8 @@ interface CampusContextValue {
         | "username"
         | "password"
         | "attendance"
+        | "enrolledPackage"
+        | "agreedFee"
       >
     >
   ) => void;
