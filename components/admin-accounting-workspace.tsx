@@ -232,6 +232,7 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
         .reduce((s, t) => s + t.amount, 0);
       return {
         name: cat.split(" ")[0],
+        fullName: cat,
         Gelir: gelir,
         Gider: gider,
       };
@@ -2022,45 +2023,81 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                   </span>
                 </div>
               </div>
-              <div className="h-[260px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={categoryChartData} barGap={6}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
-                    <XAxis
-                      dataKey="name"
-                      axisLine={false}
-                      tickLine={false}
-                      tick={{ fontSize: 11, fill: "#475569" }}
-                    />
-                    <YAxis
-                      axisLine={false}
-                      tickLine={false}
-                      tickFormatter={(v) =>
-                        Number(v) >= 1000
-                          ? `${Math.round(Number(v) / 1000)}k ₺`
-                          : `${v} ₺`
-                      }
-                      tick={{ fontSize: 11, fill: "#475569" }}
-                    />
-                    <Tooltip
-                      cursor={{ fill: "rgba(17, 40, 75, 0.04)" }}
-                      formatter={(value) => formatCurrency(Number(value ?? 0))}
-                    />
-                    <Bar
-                      dataKey="Gelir"
-                      fill="#135D43"
-                      maxBarSize={38}
-                      radius={[6, 6, 0, 0]}
-                    />
-                    <Bar
-                      dataKey="Gider"
-                      fill="#E11D48"
-                      maxBarSize={38}
-                      radius={[6, 6, 0, 0]}
-                    />
-                  </BarChart>
-                </ResponsiveContainer>
-              </div>
+              {(() => {
+                const maxVal = Math.max(
+                  1,
+                  ...categoryChartData.map((d) => Math.max(d.Gelir, d.Gider))
+                );
+                const totalGelir = categoryChartData.reduce(
+                  (s, d) => s + d.Gelir,
+                  0
+                );
+                const totalGider = categoryChartData.reduce(
+                  (s, d) => s + d.Gider,
+                  0
+                );
+
+                return (
+                  <div className="space-y-3.5">
+                    {categoryChartData.map((item) => {
+                      const gelirPct = Math.round((item.Gelir / maxVal) * 100);
+                      const giderPct = Math.round((item.Gider / maxVal) * 100);
+                      const gelirShare =
+                        totalGelir > 0
+                          ? Math.round((item.Gelir / totalGelir) * 100)
+                          : 0;
+                      const giderShare =
+                        totalGider > 0
+                          ? Math.round((item.Gider / totalGider) * 100)
+                          : 0;
+
+                      return (
+                        <div
+                          key={item.fullName}
+                          className="rounded-xl border border-[#E9EBEE] bg-[#FAF8F5] p-3.5 transition hover:border-[#DCE4EE]"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[#11284B]">
+                              {item.fullName}
+                            </span>
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                              {item.Gelir > 0 && (
+                                <span className="rounded-md bg-[#EAF6F0] px-2 py-0.5 text-[#135D43]">
+                                  +{formatCurrency(item.Gelir)} (%{gelirShare})
+                                </span>
+                              )}
+                              {item.Gider > 0 && (
+                                <span className="rounded-md bg-rose-50 px-2 py-0.5 text-rose-700">
+                                  −{formatCurrency(item.Gider)} (%{giderShare})
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="mt-2.5 space-y-1.5">
+                            {item.Gelir > 0 && (
+                              <div className="h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-[#135D43] to-[#248A65] transition-all"
+                                  style={{ width: `${Math.max(4, gelirPct)}%` }}
+                                />
+                              </div>
+                            )}
+                            {item.Gider > 0 && (
+                              <div className="h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-[#E11D48] to-[#FB7185] transition-all"
+                                  style={{ width: `${Math.max(4, giderPct)}%` }}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </div>
 
             {view === "overview" && (() => {
