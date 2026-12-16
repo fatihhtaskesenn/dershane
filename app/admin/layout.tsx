@@ -181,9 +181,9 @@ export default function AdminLayout({
               { label: "Sınıflar", href: "/admin/classes", icon: Layers },
               { label: "Öğrenciler", href: "/admin/students", icon: Users },
               {
-                label: "Program",
-                href: "/admin/schedule-builder",
-                icon: CalendarDays,
+                label: "Öğretmenler",
+                href: "/admin/teachers",
+                icon: GraduationCap,
               },
             ]
       }
