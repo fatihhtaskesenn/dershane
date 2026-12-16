@@ -16,7 +16,9 @@ import {
   Search,
   Trash2,
   User,
+  Users,
   Wallet,
+  Zap,
 } from "lucide-react";
 import {
   Bar,
@@ -33,7 +35,14 @@ import {
   type AccountingTransaction,
 } from "@/lib/campus-store";
 
-export type AccountingView = "overview" | "receivables" | "salaries" | "expenses";
+export type AccountingView =
+  | "overview"
+  | "receivables"
+  | "salaries"
+  | "staff"
+  | "bills"
+  | "materials"
+  | "expenses";
 
 const CATEGORIES: AccountingTransaction["category"][] = [
   "Kayıt / Taksit",
@@ -69,7 +78,22 @@ const VIEW_META: Record<
   salaries: {
     eyebrow: "Personel Hakedişleri",
     title: "Öğretmen Ücret Ödemeleri",
-    desc: "Soldan öğretmen seçin; o öğretmene yapılan tüm ödemeleri görün ve adına yeni ücret ödemesi yapın.",
+    desc: "Soldan öğretmen seçin; anlaşılan aylık ücreti, yapılan ödemeleri görün ve adına yeni ücret ödemesi yapın.",
+  },
+  staff: {
+    eyebrow: "İdari & Destek Kadrosu",
+    title: "Diğer Personel Maaşları",
+    desc: "Öğretmen dışındaki çalışanları (sekreterya, güvenlik, temizlik, kantin vb.) yönetin ve aylık maaş ödemelerini kaydedin.",
+  },
+  bills: {
+    eyebrow: "Sabit İşletme Giderleri",
+    title: "Kira & Faturalar",
+    desc: "Bina kirası, aidat, elektrik, su, doğalgaz ve internet faturalarını takip edin.",
+  },
+  materials: {
+    eyebrow: "Eğitim & Baskı Giderleri",
+    title: "Yayın & Materyal",
+    desc: "Deneme kitapçıkları, soru bankaları, baskı/fotokopi ve kırtasiye harcamalarını yönetin.",
   },
   expenses: {
     eyebrow: "Genel Gelir & Gider",
@@ -83,10 +107,14 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
     accountingTxs,
     students,
     teachers,
+    staffMembers,
     classes,
     packages,
     updateStudent,
     updateTeacher,
+    addStaffMember,
+    updateStaffMember,
+    deleteStaffMember,
     addAccountingTx,
     toggleAccountingTxStatus,
     deleteAccountingTx,
@@ -104,6 +132,16 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
   );
   const [editingSalary, setEditingSalary] = useState(false);
   const [salaryInput, setSalaryInput] = useState("");
+  const [selectedStaffId, setSelectedStaffId] = useState<string>(
+    staffMembers[0]?.id ?? ""
+  );
+  const [addingStaff, setAddingStaff] = useState(false);
+  const [newStaffName, setNewStaffName] = useState("");
+  const [newStaffRole, setNewStaffRole] = useState("Temizlik & Kat Görevlisi");
+  const [newStaffPhone, setNewStaffPhone] = useState("+90 532 000 00 00");
+  const [newStaffSalary, setNewStaffSalary] = useState("25000");
+  const [editingStaffSalary, setEditingStaffSalary] = useState(false);
+  const [staffSalaryInput, setStaffSalaryInput] = useState("");
   const [rosterSearch, setRosterSearch] = useState("");
   const [classFilter, setClassFilter] = useState("ALL");
 
@@ -115,13 +153,21 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
 
   // Form state
   const [txType, setTxType] = useState<"Gelir" | "Gider">(
-    view === "salaries" || view === "expenses" ? "Gider" : "Gelir"
+    view === "salaries" ||
+      view === "staff" ||
+      view === "bills" ||
+      view === "materials" ||
+      view === "expenses"
+      ? "Gider"
+      : "Gelir"
   );
   const [txCategory, setTxCategory] = useState<AccountingTransaction["category"]>(
-    view === "salaries"
+    view === "salaries" || view === "staff"
       ? "Personel Maaşı"
-      : view === "expenses"
+      : view === "bills" || view === "expenses"
       ? "Kira & Aidat"
+      : view === "materials"
+      ? "Kitap & Deneme"
       : "Kayıt / Taksit"
   );
   const [txTitle, setTxTitle] = useState("");
@@ -140,6 +186,8 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
     students.find((s) => s.id === selectedStudentId) ?? students[0];
   const selectedTeacher =
     teachers.find((t) => t.id === selectedTeacherId) ?? teachers[0];
+  const selectedStaff =
+    staffMembers.find((st) => st.id === selectedStaffId) ?? staffMembers[0];
 
   const kpis = useMemo(() => {
     let paidIncome = 0;
@@ -233,10 +281,39 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
     );
   }, [accountingTxs, selectedTeacher]);
 
-  // Scoped transactions for overview/expenses table
+  // Filtered non-teacher staff for 'staff'
+  const filteredStaff = useMemo(() => {
+    const q = rosterSearch.trim().toLowerCase();
+    if (!q) return staffMembers;
+    return staffMembers.filter(
+      (st) =>
+        st.name.toLowerCase().includes(q) || st.role.toLowerCase().includes(q)
+    );
+  }, [staffMembers, rosterSearch]);
+
+  // Payments belonging to the selected non-teacher staff
+  const selectedStaffTxs = useMemo(() => {
+    if (!selectedStaff) return [];
+    return accountingTxs.filter(
+      (t) =>
+        t.type === "Gider" &&
+        t.category === "Personel Maaşı" &&
+        t.personName === selectedStaff.name
+    );
+  }, [accountingTxs, selectedStaff]);
+
+  // Scoped transactions for overview/expenses/bills/materials table
   const scopedTxs = useMemo(() => {
     const base =
-      view === "expenses"
+      view === "bills"
+        ? accountingTxs.filter(
+            (tx) =>
+              tx.category === "Kira & Aidat" ||
+              tx.category === "Fatura & İşletme"
+          )
+        : view === "materials"
+        ? accountingTxs.filter((tx) => tx.category === "Kitap & Deneme")
+        : view === "expenses"
         ? accountingTxs.filter(
             (tx) =>
               tx.category !== "Kayıt / Taksit" && tx.category !== "Personel Maaşı"
@@ -304,6 +381,27 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
     setTxAmount("");
   };
 
+  const handleStaffSalarySubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const numericAmount = Number(txAmount);
+    if (!selectedStaff || !numericAmount || numericAmount <= 0) return;
+
+    addAccountingTx({
+      type: "Gider",
+      category: "Personel Maaşı",
+      title:
+        txTitle.trim() || `${selectedStaff.name} — Aylık Maaş / Avans Ödemesi`,
+      amount: numericAmount,
+      date: txDate,
+      status: txStatus,
+      paymentMethod: txMethod,
+      personName: selectedStaff.name,
+    });
+
+    setTxTitle("");
+    setTxAmount("");
+  };
+
   const handleGeneralExpenseSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const numericAmount = Number(txAmount);
@@ -337,6 +435,12 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
             <CreditCard className="h-6 w-6 text-[#135D43]" />
           ) : view === "salaries" ? (
             <Banknote className="h-6 w-6 text-[#135D43]" />
+          ) : view === "staff" ? (
+            <Users className="h-6 w-6 text-[#135D43]" />
+          ) : view === "bills" ? (
+            <Zap className="h-6 w-6 text-[#135D43]" />
+          ) : view === "materials" ? (
+            <BookOpen className="h-6 w-6 text-[#135D43]" />
           ) : view === "expenses" ? (
             <Receipt className="h-6 w-6 text-[#135D43]" />
           ) : (
@@ -1253,9 +1357,446 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
       )}
 
       {/* =====================================================================
+          VIEW 2B: DİĞER PERSONEL MAAŞLARI (NON-TEACHER STAFF WORKSPACE)
+         ===================================================================== */}
+      {view === "staff" && (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          {/* LEFT: Staff List + Add Staff */}
+          <div className="flex flex-col overflow-hidden rounded-2xl border border-[#DCE4EE] bg-white shadow-2xs lg:col-span-5">
+            <div className="space-y-2.5 border-b border-[#E9EBEE] bg-[#FCFBF8] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-bold text-[#11284B]">
+                  Kurum Personeli ({filteredStaff.length})
+                </h2>
+                <button
+                  type="button"
+                  onClick={() => setAddingStaff((v) => !v)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#135D43] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#0E4A35]"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  <span>Personel Ekle</span>
+                </button>
+              </div>
+
+              {addingStaff && (
+                <div className="space-y-2 rounded-xl border border-[#DCE4EE] bg-white p-3 text-xs">
+                  <input
+                    type="text"
+                    placeholder="Ad Soyad"
+                    value={newStaffName}
+                    onChange={(e) => setNewStaffName(e.target.value)}
+                    className="w-full rounded-lg border border-[#DCE4EE] bg-[#F8FAFC] px-2.5 py-1.5"
+                  />
+                  <select
+                    value={newStaffRole}
+                    onChange={(e) => setNewStaffRole(e.target.value)}
+                    className="w-full rounded-lg border border-[#DCE4EE] bg-[#F8FAFC] px-2.5 py-1.5"
+                  >
+                    <option value="Öğrenci İşleri & Sekreterya">Öğrenci İşleri &amp; Sekreterya</option>
+                    <option value="Güvenlik Görevlisi">Güvenlik Görevlisi</option>
+                    <option value="Temizlik & Kat Görevlisi">Temizlik &amp; Kat Görevlisi</option>
+                    <option value="Kantin & İkram Sorumlusu">Kantin &amp; İkram Sorumlusu</option>
+                    <option value="Servis & Ulaşım Şoförü">Servis &amp; Ulaşım Şoförü</option>
+                    <option value="İdari & Muhasebe Personeli">İdari &amp; Muhasebe Personeli</option>
+                  </select>
+                  <div className="grid grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      placeholder="Telefon"
+                      value={newStaffPhone}
+                      onChange={(e) => setNewStaffPhone(e.target.value)}
+                      className="rounded-lg border border-[#DCE4EE] bg-[#F8FAFC] px-2.5 py-1.5"
+                    />
+                    <input
+                      type="number"
+                      min={0}
+                      placeholder="Aylık Maaş (₺)"
+                      value={newStaffSalary}
+                      onChange={(e) => setNewStaffSalary(e.target.value)}
+                      className="rounded-lg border border-[#DCE4EE] bg-[#F8FAFC] px-2.5 py-1.5 font-semibold text-[#11284B]"
+                    />
+                  </div>
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAddingStaff(false)}
+                      className="rounded-lg border border-[#DCE4EE] px-2.5 py-1 font-semibold text-[#64748B]"
+                    >
+                      Vazgeç
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!newStaffName.trim()) return;
+                        addStaffMember({
+                          name: newStaffName.trim(),
+                          role: newStaffRole,
+                          phone: newStaffPhone.trim(),
+                          monthlySalary: Math.max(0, Number(newStaffSalary) || 25000),
+                        });
+                        setNewStaffName("");
+                        setAddingStaff(false);
+                      }}
+                      className="rounded-lg bg-[#0D2558] px-3 py-1 font-semibold text-white"
+                    >
+                      Kaydet
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="relative">
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+                <input
+                  type="text"
+                  value={rosterSearch}
+                  onChange={(e) => setRosterSearch(e.target.value)}
+                  placeholder="Personel adı veya görev ara..."
+                  className="w-full rounded-lg border border-[#DCE4EE] bg-white py-2 pr-3 pl-8 text-xs text-[#11284B] focus:border-[#135D43] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="max-h-[580px] divide-y divide-[#F1F5F9] overflow-y-auto">
+              {filteredStaff.map((st) => {
+                const isActive = selectedStaff?.id === st.id;
+                const paidSum = accountingTxs
+                  .filter(
+                    (tx) =>
+                      tx.type === "Gider" &&
+                      tx.category === "Personel Maaşı" &&
+                      tx.personName === st.name &&
+                      tx.status === "Ödendi"
+                  )
+                  .reduce((s, tx) => s + tx.amount, 0);
+                const remaining = Math.max(0, st.monthlySalary - paidSum);
+
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedStaffId(st.id);
+                      setEditingStaffSalary(false);
+                      setTxTitle("");
+                    }}
+                    className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs transition ${
+                      isActive
+                        ? "border-l-4 border-l-[#B18A52] bg-[#FFFBEB]"
+                        : "hover:bg-[#FAF8F5]"
+                    }`}
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-[#11284B]">
+                        {st.name}
+                      </p>
+                      <p className="truncate text-[11px] text-[#64748B]">
+                        {st.role}
+                      </p>
+                    </div>
+                    <div className="flex shrink-0 flex-col items-end gap-0.5 text-[10px]">
+                      <span className="font-bold text-[#11284B]">
+                        Aylık: {formatCurrency(st.monthlySalary)}
+                      </span>
+                      <span
+                        className={`font-semibold ${
+                          remaining === 0 ? "text-[#135D43]" : "text-[#92400E]"
+                        }`}
+                      >
+                        {remaining === 0
+                          ? "Tamamlandı"
+                          : `Kalan: ${formatCurrency(remaining)}`}
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* RIGHT: Selected Staff Summary + Pay Form + History */}
+          {selectedStaff && (() => {
+            const paidMonthly = selectedStaffTxs
+              .filter((t) => t.status === "Ödendi")
+              .reduce((s, t) => s + t.amount, 0);
+            const remainingMonthly = Math.max(
+              0,
+              selectedStaff.monthlySalary - paidMonthly
+            );
+            const salaryPct =
+              selectedStaff.monthlySalary > 0
+                ? Math.min(
+                    100,
+                    Math.round((paidMonthly / selectedStaff.monthlySalary) * 100)
+                  )
+                : 0;
+
+            return (
+              <div className="space-y-5 lg:col-span-7">
+                <div className="rounded-2xl border border-[#DCE4EE] bg-white p-5 shadow-2xs">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div>
+                      <h2 className="font-editorial text-2xl font-semibold text-[#11284B]">
+                        {selectedStaff.name}
+                      </h2>
+                      <p className="text-xs text-[#64748B]">
+                        {selectedStaff.role} · {selectedStaff.phone}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setStaffSalaryInput(String(selectedStaff.monthlySalary));
+                          setEditingStaffSalary((v) => !v);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-[#DCE4EE] bg-[#FCFBF8] px-2.5 py-1.5 text-[11px] font-semibold text-[#203B5C] hover:border-[#B18A52]"
+                      >
+                        <Pencil className="h-3 w-3" />
+                        <span>Maaşı Düzenle</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => deleteStaffMember(selectedStaff.id)}
+                        className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                        <span>Sil</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  {editingStaffSalary && (
+                    <div className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-[#DCE4EE] bg-[#FAF8F5] p-3 text-xs">
+                      <div className="min-w-[180px] flex-1">
+                        <label className="mb-1 block text-[11px] font-semibold text-[#64748B]">
+                          Anlaşılan Aylık Maaş (₺)
+                        </label>
+                        <input
+                          type="number"
+                          min={0}
+                          value={staffSalaryInput}
+                          onChange={(e) => setStaffSalaryInput(e.target.value)}
+                          className="w-full rounded-lg border border-[#DCE4EE] bg-white px-2.5 py-1.5 font-semibold text-[#11284B]"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          updateStaffMember(selectedStaff.id, {
+                            monthlySalary: Math.max(
+                              0,
+                              Number(staffSalaryInput) || selectedStaff.monthlySalary
+                            ),
+                          });
+                          setEditingStaffSalary(false);
+                        }}
+                        className="rounded-lg bg-[#135D43] px-3 py-1.5 font-semibold text-white hover:bg-[#0E4A35]"
+                      >
+                        Kaydet
+                      </button>
+                    </div>
+                  )}
+
+                  <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5">
+                      <p className="text-[10px] font-semibold text-[#64748B] uppercase">
+                        Anlaşılan Aylık
+                      </p>
+                      <p className="mt-0.5 text-base font-bold text-[#11284B]">
+                        {formatCurrency(selectedStaff.monthlySalary)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-[#D5E6DD] bg-[#F4FAF7] px-3.5 py-2.5">
+                      <p className="text-[10px] font-semibold text-[#135D43] uppercase">
+                        Ödenen Toplam
+                      </p>
+                      <p className="mt-0.5 text-base font-bold text-[#135D43]">
+                        {formatCurrency(paidMonthly)}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-[#F3E5C8] bg-[#FFFDF7] px-3.5 py-2.5">
+                      <p className="text-[10px] font-semibold text-[#92400E] uppercase">
+                        Kalan Aylık Bakiye
+                      </p>
+                      <p className="mt-0.5 text-base font-bold text-[#92400E]">
+                        {formatCurrency(remainingMonthly)}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-3">
+                    <div className="mb-1 flex justify-between text-[10px] font-semibold text-[#64748B]">
+                      <span>Aylık Ödeme İlerlemesi</span>
+                      <span>%{salaryPct}</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
+                      <div
+                        className="h-full rounded-full bg-[#B18A52] transition-all"
+                        style={{ width: `${salaryPct}%` }}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={handleStaffSalarySubmit}
+                  className="space-y-4 rounded-2xl border border-[#E8C483] bg-white p-5 shadow-2xs"
+                >
+                  <div className="border-b border-[#E9EBEE] pb-3">
+                    <h3 className="font-editorial text-lg font-semibold text-[#11284B]">
+                      {selectedStaff.name} Adına Maaş / Avans Öde
+                    </h3>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block font-semibold text-[#11284B]">
+                        Tutar (₺)
+                      </label>
+                      <input
+                        type="number"
+                        required
+                        min={1}
+                        value={txAmount}
+                        onChange={(e) => setTxAmount(e.target.value)}
+                        placeholder={String(selectedStaff.monthlySalary)}
+                        className="w-full rounded-lg border border-[#DCE4EE] bg-[#FAF8F5] px-3 py-2 font-bold text-[#11284B] focus:border-[#135D43] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-semibold text-[#11284B]">
+                        Ödeme Yöntemi
+                      </label>
+                      <select
+                        value={txMethod}
+                        onChange={(e) =>
+                          setTxMethod(
+                            e.target.value as AccountingTransaction["paymentMethod"]
+                          )
+                        }
+                        className="w-full rounded-lg border border-[#DCE4EE] bg-[#FAF8F5] px-3 py-2 font-medium text-[#11284B] focus:border-[#135D43] focus:bg-white focus:outline-none"
+                      >
+                        <option value="Havale / EFT">Havale / EFT</option>
+                        <option value="Nakit">Nakit</option>
+                        <option value="Kredi Kartı">Kredi Kartı</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-semibold text-[#11284B]">
+                        Açıklama (Opsiyonel)
+                      </label>
+                      <input
+                        type="text"
+                        value={txTitle}
+                        onChange={(e) => setTxTitle(e.target.value)}
+                        placeholder="Örn: Aralık Ayı Maaş Ödemesi"
+                        className="w-full rounded-lg border border-[#DCE4EE] bg-[#FAF8F5] px-3 py-2 text-[#11284B] focus:border-[#135D43] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block font-semibold text-[#11284B]">
+                        Tarih
+                      </label>
+                      <input
+                        type="date"
+                        value={txDate}
+                        onChange={(e) => setTxDate(e.target.value)}
+                        className="w-full rounded-lg border border-[#DCE4EE] bg-[#FAF8F5] px-3 py-2 font-mono text-[#11284B] focus:border-[#135D43] focus:bg-white focus:outline-none"
+                      />
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#0D2558] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[#163B82]"
+                  >
+                    <Plus className="h-4 w-4 text-[#E8C483]" />
+                    <span>{selectedStaff.name} Adına Ödeme Yap</span>
+                  </button>
+                </form>
+
+                <div className="overflow-hidden rounded-2xl border border-[#DCE4EE] bg-white shadow-2xs">
+                  <div className="border-b border-[#E9EBEE] bg-[#FCFBF8] px-5 py-3.5">
+                    <h3 className="text-sm font-bold text-[#11284B]">
+                      Şu Ana Kadar Yapılan Ödemeler ({selectedStaffTxs.length})
+                    </h3>
+                  </div>
+                  {selectedStaffTxs.length === 0 ? (
+                    <p className="px-5 py-8 text-center text-xs text-[#64748B]">
+                      {selectedStaff.name} adına henüz ödeme kaydı bulunmuyor.
+                    </p>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-left text-xs">
+                        <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-bold tracking-wider text-[#64748B] uppercase">
+                          <tr>
+                            <th className="px-4 py-2.5">Tarih</th>
+                            <th className="px-4 py-2.5">Açıklama</th>
+                            <th className="px-4 py-2.5 text-right">Tutar</th>
+                            <th className="px-4 py-2.5 text-center">Durum</th>
+                            <th className="px-4 py-2.5 text-right">Sil</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#F1F5F9]">
+                          {selectedStaffTxs.map((tx) => (
+                            <tr key={tx.id} className="hover:bg-[#FAF8F5]">
+                              <td className="px-4 py-2.5 font-mono text-[11px] text-[#64748B]">
+                                {tx.date}
+                              </td>
+                              <td className="px-4 py-2.5 font-semibold text-[#11284B]">
+                                {tx.title}
+                              </td>
+                              <td className="px-4 py-2.5 text-right font-bold text-rose-700">
+                                {formatCurrency(tx.amount)}
+                              </td>
+                              <td className="px-4 py-2.5 text-center">
+                                <button
+                                  type="button"
+                                  onClick={() => toggleAccountingTxStatus(tx.id)}
+                                  className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                                    tx.status === "Ödendi"
+                                      ? "bg-[#EAF6F0] text-[#135D43]"
+                                      : "bg-amber-50 text-amber-700"
+                                  }`}
+                                >
+                                  {tx.status === "Ödendi" ? (
+                                    <CheckCircle2 className="h-3 w-3" />
+                                  ) : (
+                                    <Clock className="h-3 w-3" />
+                                  )}
+                                  {tx.status}
+                                </button>
+                              </td>
+                              <td className="px-4 py-2.5 text-right">
+                                <button
+                                  type="button"
+                                  onClick={() => deleteAccountingTx(tx.id)}
+                                  className="rounded p-1 text-[#94A3B8] hover:bg-rose-50 hover:text-rose-600"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* =====================================================================
           VIEW 3 & 4: MUHASEBE ÖZETİ & KURUM GELİR / GİDERLERİ
          ===================================================================== */}
-      {(view === "overview" || view === "expenses") && (
+      {(view === "overview" ||
+        view === "expenses" ||
+        view === "bills" ||
+        view === "materials") && (
         <>
           {/* 4 KPI Cards */}
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -1321,7 +1862,7 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            {view === "expenses" && (
+            {(view === "expenses" || view === "bills" || view === "materials") && (
               <form
                 onSubmit={handleGeneralExpenseSubmit}
                 className="space-y-4 rounded-2xl border border-[#DCE4EE] bg-white p-5 shadow-2xs lg:col-span-5"
@@ -1452,7 +1993,9 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
 
             <div
               className={`rounded-2xl border border-[#DCE4EE] bg-white p-5 shadow-2xs ${
-                view === "expenses" ? "lg:col-span-7" : "lg:col-span-12"
+                view === "expenses" || view === "bills" || view === "materials"
+                  ? "lg:col-span-7"
+                  : "lg:col-span-12"
               }`}
             >
               <div className="mb-4 border-b border-[#E9EBEE] pb-3">

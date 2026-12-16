@@ -283,9 +283,18 @@ export interface AccountingTransaction {
   paymentMethod: "Havale / EFT" | "Kredi Kartı" | "Nakit";
 }
 
+export interface StaffMember {
+  id: string;
+  name: string;
+  role: string;
+  phone: string;
+  monthlySalary: number;
+}
+
 interface CampusState {
   students: StudentAccount[];
   teachers: TeacherAccount[];
+  staffMembers: StaffMember[];
   classes: ClassroomRecord[];
   announcements: CampusAnnouncement[];
   contactMessages: ContactMessage[];
@@ -298,6 +307,37 @@ interface CampusState {
 }
 
 const STORAGE_KEY = "dershane_campus_store_v17";
+
+const INITIAL_STAFF_MEMBERS: StaffMember[] = [
+  {
+    id: "stf-1",
+    name: "Ayşe Kaya",
+    role: "Öğrenci İşleri & Sekreterya",
+    phone: "+90 532 411 22 33",
+    monthlySalary: 28000,
+  },
+  {
+    id: "stf-2",
+    name: "Mehmet Demir",
+    role: "Güvenlik Görevlisi",
+    phone: "+90 533 522 33 44",
+    monthlySalary: 26000,
+  },
+  {
+    id: "stf-3",
+    name: "Fatma Yıldız",
+    role: "Temizlik & Kat Görevlisi",
+    phone: "+90 534 633 44 55",
+    monthlySalary: 24000,
+  },
+  {
+    id: "stf-4",
+    name: "Hasan Çelik",
+    role: "Kantin & İkram Sorumlusu",
+    phone: "+90 535 744 55 66",
+    monthlySalary: 25000,
+  },
+];
 
 const INITIAL_ACCOUNTING_TXS: AccountingTransaction[] = [
   {
@@ -1805,6 +1845,10 @@ interface CampusContextValue {
   addAccountingTx: (tx: Omit<AccountingTransaction, "id">) => void;
   toggleAccountingTxStatus: (id: string) => void;
   deleteAccountingTx: (id: string) => void;
+  staffMembers: StaffMember[];
+  addStaffMember: (staff: Omit<StaffMember, "id">) => void;
+  updateStaffMember: (id: string, patch: Partial<Omit<StaffMember, "id">>) => void;
+  deleteStaffMember: (id: string) => void;
 }
 
 const CampusContext = createContext<CampusContextValue | null>(null);
@@ -1813,6 +1857,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<CampusState>({
     students: INITIAL_STUDENTS,
     teachers: INITIAL_TEACHERS,
+    staffMembers: INITIAL_STAFF_MEMBERS,
     classes: INITIAL_CLASSES,
     announcements: INITIAL_ANNOUNCEMENTS,
     contactMessages: INITIAL_CONTACT_MESSAGES,
@@ -1839,6 +1884,11 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
               ...prev,
               students: parsed.students!,
               teachers: parsed.teachers!,
+              staffMembers:
+                Array.isArray(parsed.staffMembers) &&
+                parsed.staffMembers.length > 0
+                  ? parsed.staffMembers
+                  : INITIAL_STAFF_MEMBERS,
               classes:
                 Array.isArray(parsed.classes) && parsed.classes.length > 0
                   ? parsed.classes
@@ -3093,6 +3143,35 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const addStaffMember: CampusContextValue["addStaffMember"] = (staff) => {
+    persist((prev) => ({
+      ...prev,
+      staffMembers: [
+        { ...staff, id: `stf-${Date.now()}` },
+        ...prev.staffMembers,
+      ],
+    }));
+  };
+
+  const updateStaffMember: CampusContextValue["updateStaffMember"] = (
+    id,
+    patch
+  ) => {
+    persist((prev) => ({
+      ...prev,
+      staffMembers: prev.staffMembers.map((stf) =>
+        stf.id === id ? { ...stf, ...patch } : stf
+      ),
+    }));
+  };
+
+  const deleteStaffMember: CampusContextValue["deleteStaffMember"] = (id) => {
+    persist((prev) => ({
+      ...prev,
+      staffMembers: prev.staffMembers.filter((stf) => stf.id !== id),
+    }));
+  };
+
   const activeStudent =
     state.students.find((s) => s.id === state.activeStudentId) ??
     state.students[0];
@@ -3105,6 +3184,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       value={{
         students: state.students,
         teachers: state.teachers,
+        staffMembers: state.staffMembers,
         classes: state.classes,
         announcements: state.announcements,
         contactMessages: state.contactMessages,
@@ -3166,6 +3246,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         addAccountingTx,
         toggleAccountingTxStatus,
         deleteAccountingTx,
+        addStaffMember,
+        updateStaffMember,
+        deleteStaffMember,
       }}
     >
       {children}

@@ -4,6 +4,7 @@ import React from "react";
 import { usePathname } from "next/navigation";
 import {
   Banknote,
+  BookOpen,
   BookOpenCheck,
   Building2,
   CalendarDays,
@@ -18,6 +19,7 @@ import {
   UserPlus,
   Users,
   Wallet,
+  Zap,
 } from "lucide-react";
 import { PanelSidebar, type SidebarNavItem } from "@/components/panel-sidebar";
 
@@ -94,19 +96,37 @@ const ACCOUNTING_NAV: SidebarNavItem[] = [
     label: "Ödeme Al",
     href: "/admin/accounting/receivables",
     icon: CreditCard,
-    section: "Öğrenci Ücret Alımı",
+    section: "Öğrenci & Tahsilat",
   },
   {
     label: "Öğretmen Ödemeleri",
     href: "/admin/accounting/salaries",
     icon: Banknote,
-    section: "Gelir & Gider",
+    section: "Kadro & Personel",
+  },
+  {
+    label: "Diğer Personel Maaşları",
+    href: "/admin/accounting/staff",
+    icon: Users,
+    section: "Kadro & Personel",
+  },
+  {
+    label: "Kira & Faturalar",
+    href: "/admin/accounting/bills",
+    icon: Zap,
+    section: "Kurum Giderleri",
+  },
+  {
+    label: "Yayın & Materyal",
+    href: "/admin/accounting/materials",
+    icon: BookOpen,
+    section: "Kurum Giderleri",
   },
   {
     label: "Kurum Gelir & Gider",
     href: "/admin/accounting/expenses",
     icon: Receipt,
-    section: "Gelir & Gider",
+    section: "Kurum Giderleri",
   },
 ];
 
