@@ -14,8 +14,9 @@ import {
   Trash2,
   TrendingUp,
   UserCheck,
+  UserX,
 } from "lucide-react";
-import { useCampus } from "@/lib/campus-store";
+import { filterTwoDayAttendance, useCampus } from "@/lib/campus-store";
 import { StudentNetCharts } from "@/components/student-net-charts";
 import { WeeklyTimetable } from "@/components/WeeklyTimetable";
 
@@ -24,6 +25,7 @@ export default function StudentDashboardPage() {
     activeStudent,
     classes,
     announcements,
+    attendanceRecords,
     toggleHomeworkStatus,
     addPersonalNote,
     deletePersonalNote,
@@ -33,11 +35,13 @@ export default function StudentDashboardPage() {
   const [noteContent, setNoteContent] = useState("");
   const [todayDay, setTodayDay] = useState<string | null>(null);
   const [nowMinutes, setNowMinutes] = useState<number | null>(null);
+  const [todayIso, setTodayIso] = useState("2026-12-16");
 
   useEffect(() => {
     const days = ["Pazar", "Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi"];
     const updateClock = () => {
       const now = new Date();
+      setTodayIso(now.toISOString().slice(0, 10));
       setTodayDay(days[now.getDay()] ?? "Pazartesi");
       setNowMinutes(now.getHours() * 60 + now.getMinutes());
     };
@@ -175,6 +179,61 @@ export default function StudentDashboardPage() {
         </div>
 
         <StudentNetCharts exams={activeStudent.exams} />
+
+        {/* Yok Yazıldığım Dersler (Son 2 Gün) */}
+        {(() => {
+          const myAbsences = filterTwoDayAttendance(
+            attendanceRecords,
+            todayIso
+          ).filter((r) => r.absentStudentIds.includes(activeStudent.id));
+          return (
+            <div className="rounded-xl border border-[#E9EBEE] bg-white p-4 shadow-2xs">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="flex items-center gap-2 text-sm font-bold text-[#203B5C]">
+                  <UserX className="h-4 w-4 text-rose-600" />
+                  <span>Yok Yazıldığım Dersler (Son 2 Gün)</span>
+                </h3>
+                <span
+                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                    myAbsences.length === 0
+                      ? "bg-[#EAF6F0] text-[#135D43]"
+                      : "bg-rose-50 text-rose-700"
+                  }`}
+                >
+                  {myAbsences.length === 0
+                    ? "Tam Katılım"
+                    : `${myAbsences.length} Ders`}
+                </span>
+              </div>
+              {myAbsences.length === 0 ? (
+                <p className="mt-2 text-xs text-[#737B86]">
+                  Son 2 günde yok yazıldığınız herhangi bir ders bulunmuyor.
+                </p>
+              ) : (
+                <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  {myAbsences.map((rec) => (
+                    <div
+                      key={rec.id}
+                      className="flex items-center justify-between rounded-lg border border-rose-200 bg-[#FFF5F5] px-3 py-2 text-xs"
+                    >
+                      <div>
+                        <p className="font-bold text-rose-800">
+                          {rec.lessonLabel}
+                        </p>
+                        <p className="text-[11px] text-[#64748B]">
+                          {rec.teacherName} • {rec.className}
+                        </p>
+                      </div>
+                      <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] font-semibold text-rose-700">
+                        {rec.date}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })()}
       </section>
 
       {/* 2. DERS PROGRAMIM & BİREBİRLERİM */}

@@ -320,7 +320,78 @@ interface CampusState {
   adminAuthenticated: boolean;
 }
 
-const STORAGE_KEY = "dershane_campus_store_v17";
+const STORAGE_KEY = "dershane_campus_store_v18";
+
+function getTwoDayCutoffIso(referenceTodayIso?: string): string {
+  const base = referenceTodayIso
+    ? new Date(`${referenceTodayIso}T12:00:00Z`)
+    : new Date();
+  base.setUTCDate(base.getUTCDate() - 1);
+  return base.toISOString().slice(0, 10);
+}
+
+export function filterTwoDayAttendance(
+  records: AttendanceRecord[],
+  referenceTodayIso?: string
+): AttendanceRecord[] {
+  if (!referenceTodayIso) return records;
+  const cutoff = getTwoDayCutoffIso(referenceTodayIso);
+  return records.filter((r) => r.date >= cutoff);
+}
+
+const SEED_TODAY_ISO = "2026-12-16";
+const SEED_YESTERDAY_ISO = "2026-12-15";
+
+const INITIAL_ATTENDANCE_RECORDS: AttendanceRecord[] = [
+  {
+    id: "att-seed-1",
+    date: SEED_TODAY_ISO,
+    classId: "cls-1",
+    className: "12-A Sayısal",
+    lessonLabel: "TYT / AYT Matematik (16:10 - 16:50)",
+    teacherId: "tch-2",
+    teacherName: "Kerem Aksoy",
+    presentStudentIds: ["stu-5", "stu-7"],
+    absentStudentIds: ["stu-1"],
+    createdAt: `${SEED_TODAY_ISO}T16:15:00.000Z`,
+  },
+  {
+    id: "att-seed-2",
+    date: SEED_TODAY_ISO,
+    classId: "cls-2",
+    className: "Mezun-1 Sayısal",
+    lessonLabel: "AYT Fizik (09:00 - 09:40)",
+    teacherId: "tch-7",
+    teacherName: "Tolga Çetin",
+    presentStudentIds: ["stu-2"],
+    absentStudentIds: [],
+    createdAt: `${SEED_TODAY_ISO}T09:10:00.000Z`,
+  },
+  {
+    id: "att-seed-3",
+    date: SEED_YESTERDAY_ISO,
+    classId: "cls-1",
+    className: "12-A Sayısal",
+    lessonLabel: "TYT Türkçe (17:00 - 17:40)",
+    teacherId: "tch-13",
+    teacherName: "Hakan Yıldız",
+    presentStudentIds: ["stu-1", "stu-5", "stu-7"],
+    absentStudentIds: [],
+    createdAt: `${SEED_YESTERDAY_ISO}T17:05:00.000Z`,
+  },
+  {
+    id: "att-seed-4",
+    date: SEED_YESTERDAY_ISO,
+    classId: "cls-4",
+    className: "12-B Eşit Ağırlık",
+    lessonLabel: "AYT Edebiyat (16:10 - 16:50)",
+    teacherId: "tch-14",
+    teacherName: "Caner Özkan",
+    presentStudentIds: ["stu-3", "stu-6"],
+    absentStudentIds: ["stu-4"],
+    createdAt: `${SEED_YESTERDAY_ISO}T16:15:00.000Z`,
+  },
+];
 
 const INITIAL_STAFF_MEMBERS: StaffMember[] = [
   {
@@ -366,6 +437,28 @@ const INITIAL_ACCOUNTING_TXS: AccountingTransaction[] = [
     paymentMethod: "Havale / EFT",
   },
   {
+    id: "acc-1b",
+    type: "Gelir",
+    category: "Kayıt / Taksit",
+    title: "Kerem Yılmaz — 3. Taksit Ödemesi",
+    amount: 14500,
+    date: "2026-11-05",
+    status: "Ödendi",
+    personName: "Kerem Yılmaz",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-1c",
+    type: "Gelir",
+    category: "Kayıt / Taksit",
+    title: "Kerem Yılmaz — Peşinat & 1-2. Taksit",
+    amount: 29000,
+    date: "2026-09-10",
+    status: "Ödendi",
+    personName: "Kerem Yılmaz",
+    paymentMethod: "Kredi Kartı",
+  },
+  {
     id: "acc-2",
     type: "Gelir",
     category: "Kayıt / Taksit",
@@ -377,7 +470,29 @@ const INITIAL_ACCOUNTING_TXS: AccountingTransaction[] = [
     paymentMethod: "Kredi Kartı",
   },
   {
+    id: "acc-2b",
+    type: "Gelir",
+    category: "Kayıt / Taksit",
+    title: "Defne Arslan — Peşinat & Önceki Taksitler (2025-2026)",
+    amount: 49500,
+    date: "2026-09-15",
+    status: "Ödendi",
+    personName: "Defne Arslan",
+    paymentMethod: "Havale / EFT",
+  },
+  {
     id: "acc-3",
+    type: "Gelir",
+    category: "Kayıt / Taksit",
+    title: "Emirhan Demir — 1-3. Taksit Toplamı",
+    amount: 43500,
+    date: "2026-11-12",
+    status: "Ödendi",
+    personName: "Emirhan Demir",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-3b",
     type: "Gelir",
     category: "Kayıt / Taksit",
     title: "Emirhan Demir — 4. Taksit Ödemesi",
@@ -391,6 +506,17 @@ const INITIAL_ACCOUNTING_TXS: AccountingTransaction[] = [
     id: "acc-4",
     type: "Gelir",
     category: "Kayıt / Taksit",
+    title: "Zehra Karahan — 1-2. Taksit Ödemesi",
+    amount: 28000,
+    date: "2026-10-08",
+    status: "Ödendi",
+    personName: "Zehra Karahan",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-4b",
+    type: "Gelir",
+    category: "Kayıt / Taksit",
     title: "Zehra Karahan — 3. Taksit (Geciken)",
     amount: 13800,
     date: "2026-11-28",
@@ -399,23 +525,144 @@ const INITIAL_ACCOUNTING_TXS: AccountingTransaction[] = [
     paymentMethod: "Havale / EFT",
   },
   {
+    id: "acc-4c",
+    type: "Gelir",
+    category: "Kayıt / Taksit",
+    title: "Mert Kaya — 12. Sınıf YKS Paketi (1-4. Taksit)",
+    amount: 48000,
+    date: "2026-12-02",
+    status: "Ödendi",
+    personName: "Mert Kaya",
+    paymentMethod: "Kredi Kartı",
+  },
+  {
+    id: "acc-4d",
+    type: "Gelir",
+    category: "Kayıt / Taksit",
+    title: "Ayşe Nur Şahin — Peşinat & Taksitler",
+    amount: 54000,
+    date: "2026-11-20",
+    status: "Ödendi",
+    personName: "Ayşe Nur Şahin",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-4e",
+    type: "Gelir",
+    category: "Kayıt / Taksit",
+    title: "Berkay Öztürk — Dönemlik Kayıt Tahsilatı",
+    amount: 60000,
+    date: "2026-10-18",
+    status: "Ödendi",
+    personName: "Berkay Öztürk",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-4f",
+    type: "Gelir",
+    category: "Kayıt / Taksit",
+    title: "Ece Yıldız — 11. Sınıf Erken Hazırlık Taksitleri",
+    amount: 48000,
+    date: "2026-11-25",
+    status: "Ödendi",
+    personName: "Ece Yıldız",
+    paymentMethod: "Kredi Kartı",
+  },
+  {
     id: "acc-5",
     type: "Gelir",
     category: "Kitap & Deneme",
     title: "Aralık Ayı Türkiye Geneli Deneme & Fasikül Seti",
-    amount: 24000,
+    amount: 34000,
     date: "2026-12-03",
     status: "Ödendi",
     paymentMethod: "Nakit",
   },
   {
+    id: "acc-5b",
+    type: "Gider",
+    category: "Kitap & Deneme",
+    title: "Matbaa Baskı, Soru Bankası & Deneme Kitapçığı Alımı",
+    amount: 22500,
+    date: "2026-11-18",
+    status: "Ödendi",
+    paymentMethod: "Havale / EFT",
+  },
+  {
     id: "acc-6",
     type: "Gider",
     category: "Personel Maaşı",
-    title: "Aralık Ayı Öğretmen & Danışman Hakedişleri",
-    amount: 195000,
+    title: "Kerem Aksoy — Aralık Ayı Maaş & Hakediş",
+    amount: 38000,
     date: "2026-12-10",
     status: "Ödendi",
+    personName: "Kerem Aksoy",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-6b",
+    type: "Gider",
+    category: "Personel Maaşı",
+    title: "Dr. Selin Kaya — Aralık Ayı Maaş & Hakediş",
+    amount: 38000,
+    date: "2026-12-10",
+    status: "Ödendi",
+    personName: "Dr. Selin Kaya",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-6c",
+    type: "Gider",
+    category: "Personel Maaşı",
+    title: "Hakan Yıldız — Aralık Ayı Maaş & Hakediş",
+    amount: 38000,
+    date: "2026-12-10",
+    status: "Ödendi",
+    personName: "Hakan Yıldız",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-6d",
+    type: "Gider",
+    category: "Personel Maaşı",
+    title: "Seda Yavuz — Aralık Ayı Rehberlik Maaşı",
+    amount: 34000,
+    date: "2026-12-10",
+    status: "Ödendi",
+    personName: "Seda Yavuz",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-6e",
+    type: "Gider",
+    category: "Personel Maaşı",
+    title: "Ayşe Kaya — Aralık Ayı Sekreterya Maaşı",
+    amount: 28000,
+    date: "2026-12-08",
+    status: "Ödendi",
+    personName: "Ayşe Kaya",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-6f",
+    type: "Gider",
+    category: "Personel Maaşı",
+    title: "Mehmet Demir — Aralık Ayı Güvenlik Maaşı",
+    amount: 26000,
+    date: "2026-12-08",
+    status: "Ödendi",
+    personName: "Mehmet Demir",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-6g",
+    type: "Gider",
+    category: "Personel Maaşı",
+    title: "Fatma Yıldız — Aralık Ayı Temizlik Maaşı",
+    amount: 24000,
+    date: "2026-12-08",
+    status: "Ödendi",
+    personName: "Fatma Yıldız",
     paymentMethod: "Havale / EFT",
   },
   {
@@ -429,13 +676,23 @@ const INITIAL_ACCOUNTING_TXS: AccountingTransaction[] = [
     paymentMethod: "Havale / EFT",
   },
   {
+    id: "acc-7b",
+    type: "Gider",
+    category: "Kira & Aidat",
+    title: "Merkez Kampüs Bina Kirası (Kasım)",
+    amount: 85000,
+    date: "2026-11-01",
+    status: "Ödendi",
+    paymentMethod: "Havale / EFT",
+  },
+  {
     id: "acc-8",
     type: "Gider",
     category: "Fatura & İşletme",
-    title: "Elektrik, Doğalgaz & İnternet Faturaları",
+    title: "Elektrik, Doğalgaz & Fiber İnternet Faturaları (Aralık)",
     amount: 14200,
     date: "2026-12-14",
-    status: "Bekliyor",
+    status: "Ödendi",
     paymentMethod: "Havale / EFT",
   },
 ];
@@ -1880,7 +2137,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
     announcements: INITIAL_ANNOUNCEMENTS,
     contactMessages: INITIAL_CONTACT_MESSAGES,
     accountingTxs: INITIAL_ACCOUNTING_TXS,
-    attendanceRecords: [],
+    attendanceRecords: INITIAL_ATTENDANCE_RECORDS,
     siteContent: INITIAL_SITE_CONTENT,
     packages: COURSE_PACKAGES,
     activeStudentId: INITIAL_STUDENTS[0]?.id ?? "",
@@ -1922,8 +2179,11 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
                 ? parsed.accountingTxs
                 : INITIAL_ACCOUNTING_TXS,
               attendanceRecords: Array.isArray(parsed.attendanceRecords)
-                ? parsed.attendanceRecords
-                : [],
+                ? filterTwoDayAttendance(
+                    parsed.attendanceRecords,
+                    new Date().toISOString().slice(0, 10)
+                  )
+                : INITIAL_ATTENDANCE_RECORDS,
               siteContent: parsed.siteContent ?? INITIAL_SITE_CONTENT,
               packages:
                 Array.isArray(parsed.packages) && parsed.packages.length > 0
@@ -3197,7 +3457,19 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
   const saveAttendanceRecord: CampusContextValue["saveAttendanceRecord"] = (
     record
   ) => {
+    const todayIso = new Date().toISOString().slice(0, 10);
     persist((prev) => {
+      const cutoff = getTwoDayCutoffIso(todayIso);
+      if (record.date < cutoff) {
+        return {
+          ...prev,
+          attendanceRecords: filterTwoDayAttendance(
+            prev.attendanceRecords,
+            todayIso
+          ),
+        };
+      }
+
       const nextRecord: AttendanceRecord = {
         ...record,
         id: `att-${Date.now()}`,
@@ -3209,12 +3481,14 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
           r.classId === record.classId &&
           r.lessonLabel === record.lessonLabel
       );
-      const nextRecords =
+      const merged =
         existingIdx >= 0
           ? prev.attendanceRecords.map((r, i) =>
               i === existingIdx ? nextRecord : r
             )
           : [nextRecord, ...prev.attendanceRecords];
+
+      const nextRecords = filterTwoDayAttendance(merged, todayIso);
 
       const presentSet = new Set(record.presentStudentIds);
       const absentSet = new Set(record.absentStudentIds);

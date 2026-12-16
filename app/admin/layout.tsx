@@ -16,6 +16,7 @@ import {
   Layers,
   LayoutDashboard,
   Receipt,
+  UserCheck,
   UserPlus,
   Users,
   Wallet,
@@ -63,6 +64,12 @@ const ADMIN_NAV: SidebarNavItem[] = [
     label: "Deneme PDF Yükle",
     href: "/admin/exams",
     icon: FileUp,
+    section: "Öğrenci & Sınav",
+  },
+  {
+    label: "Yoklama Durumu",
+    href: "/admin/attendance",
+    icon: UserCheck,
     section: "Öğrenci & Sınav",
   },
   {

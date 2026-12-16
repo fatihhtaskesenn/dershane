@@ -10,7 +10,17 @@ import {
   UserCheck,
   X,
 } from "lucide-react";
-import { useCampus } from "@/lib/campus-store";
+import { filterTwoDayAttendance, useCampus } from "@/lib/campus-store";
+
+function getTwoDayBounds() {
+  const today = new Date();
+  const yesterday = new Date();
+  yesterday.setDate(today.getDate() - 1);
+  return {
+    todayIso: today.toISOString().slice(0, 10),
+    yesterdayIso: yesterday.toISOString().slice(0, 10),
+  };
+}
 
 export default function TeacherAttendancePage() {
   const {
@@ -26,10 +36,23 @@ export default function TeacherAttendancePage() {
   const [lessonLabel, setLessonLabel] = useState("Genel Ders Yoklaması");
   const [presentIds, setPresentIds] = useState<string[]>([]);
   const [savedMessage, setSavedMessage] = useState("");
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [modalSummary, setModalSummary] = useState("");
+  const [{ todayIso, yesterdayIso }, setDateBounds] = useState(() => ({
+    todayIso: "2026-12-16",
+    yesterdayIso: "2026-12-15",
+  }));
 
   useEffect(() => {
-    setAttendanceDate(new Date().toISOString().slice(0, 10));
+    const bounds = getTwoDayBounds();
+    setDateBounds(bounds);
+    setAttendanceDate(bounds.todayIso);
   }, []);
+
+  const twoDayRecords = useMemo(
+    () => filterTwoDayAttendance(attendanceRecords, todayIso),
+    [attendanceRecords, todayIso]
+  );
 
   const selectedClass =
     classes.find((c) => c.id === selectedClassId) ?? classes[0];
@@ -99,9 +122,12 @@ export default function TeacherAttendancePage() {
       absentStudentIds,
     });
 
+    const summary = `${selectedClass.name} • ${lessonLabel.trim() || "Genel Ders Yoklaması"} (${attendanceDate}) — ${presentStudentIds.length}/${classStudents.length} öğrenci mevcut.`;
     setSavedMessage(
       `${selectedClass.name} sınıfı yoklaması kaydedildi (${presentStudentIds.length}/${classStudents.length} öğrenci mevcut).`
     );
+    setModalSummary(summary);
+    setShowSuccessModal(true);
   };
 
   const absentCount = Math.max(0, classStudents.length - presentIds.length);
@@ -174,10 +200,12 @@ export default function TeacherAttendancePage() {
         <div className="mt-4 grid grid-cols-1 gap-3 border-t border-[#E9EBEE] pt-4 text-xs sm:grid-cols-2">
           <div>
             <label className="mb-1 block font-semibold text-[#203B5C]">
-              Yoklama Tarihi
+              Yoklama Tarihi (Son 2 Gün)
             </label>
             <input
               type="date"
+              min={yesterdayIso}
+              max={todayIso}
               value={attendanceDate}
               onChange={(e) => setAttendanceDate(e.target.value)}
               className="w-full rounded-lg border border-[#DCE4EE] bg-[#F8FAFC] px-3 py-2 font-mono text-[#203B5C]"
@@ -325,16 +353,19 @@ export default function TeacherAttendancePage() {
         </div>
       )}
 
-      {/* Recent Attendance History */}
-      {attendanceRecords.length > 0 && (
+      {/* Recent Attendance History (2-day window) */}
+      {twoDayRecords.length > 0 && (
         <div className="overflow-hidden rounded-2xl border border-[#DCE4EE] bg-white shadow-2xs">
-          <div className="border-b border-[#E9EBEE] bg-[#FCFBF8] px-5 py-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E9EBEE] bg-[#FCFBF8] px-5 py-3.5">
             <h3 className="text-sm font-bold text-[#203B5C]">
-              Son Alınan Yoklamalar ({attendanceRecords.length})
+              Son 2 Günün Yoklamaları ({twoDayRecords.length})
             </h3>
+            <span className="text-[11px] text-[#737B86]">
+              Yalnızca son 2 günlük veri tutulur
+            </span>
           </div>
           <div className="divide-y divide-[#F1F5F9]">
-            {attendanceRecords.slice(0, 10).map((rec) => {
+            {twoDayRecords.slice(0, 10).map((rec) => {
               const total =
                 rec.presentStudentIds.length + rec.absentStudentIds.length;
               const absentNames = rec.absentStudentIds
@@ -364,6 +395,38 @@ export default function TeacherAttendancePage() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {/* Yoklama Alınmıştır Popup Modal */}
+      {showSuccessModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="attendance-saved-title"
+        >
+          <div className="w-full max-w-sm rounded-2xl border border-[#DCE4EE] bg-white p-6 text-center shadow-xl">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#EAF6F0] text-[#135D43]">
+              <CheckCircle2 className="h-7 w-7" />
+            </div>
+            <h3
+              id="attendance-saved-title"
+              className="font-editorial mt-3 text-2xl font-semibold text-[#203B5C]"
+            >
+              Yoklama Alınmıştır
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#64748B]">
+              {modalSummary}
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowSuccessModal(false)}
+              className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-[#135D43] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#0E4A35]"
+            >
+              Tamam
+            </button>
           </div>
         </div>
       )}
