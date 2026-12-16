@@ -11,16 +11,17 @@ import {
   EyeOff,
   GraduationCap,
   Lock,
+  ShieldCheck,
   User,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCampus } from "@/lib/campus-store";
 
-type PortalRole = "student" | "teacher";
+type PortalRole = "student" | "teacher" | "admin";
 
 export default function LoginPage() {
   const router = useRouter();
-  const { loginStudent, loginTeacher } = useCampus();
+  const { loginStudent, loginTeacher, loginAdmin } = useCampus();
 
   const [role, setRole] = useState<PortalRole>("student");
   const [identifier, setIdentifier] = useState("kerem.yilmaz");
@@ -34,8 +35,10 @@ export default function LoginPage() {
     setError("");
     if (nextRole === "student") {
       setIdentifier("kerem.yilmaz");
-    } else {
+    } else if (nextRole === "teacher") {
       setIdentifier("selin.kaya");
+    } else {
+      setIdentifier("yonetici@dershane.edu.tr");
     }
     setPassword("123456");
   };
@@ -48,7 +51,9 @@ export default function LoginPage() {
     const res =
       role === "student"
         ? loginStudent(identifier, password)
-        : loginTeacher(identifier, password);
+        : role === "teacher"
+        ? loginTeacher(identifier, password)
+        : loginAdmin(identifier, password);
 
     if (!res.ok) {
       setError(res.error ?? "Giriş bilgileri doğrulanamadı.");
@@ -58,7 +63,11 @@ export default function LoginPage() {
 
     setTimeout(() => {
       router.push(
-        role === "student" ? "/student/dashboard" : "/teacher/dashboard"
+        role === "student"
+          ? "/student/dashboard"
+          : role === "teacher"
+          ? "/teacher/dashboard"
+          : "/admin/dashboard"
       );
     }, 220);
   };
@@ -134,40 +143,53 @@ export default function LoginPage() {
         <div className="flex flex-col justify-center p-7 sm:p-11 lg:col-span-7">
           <div>
             <p className="text-[10px] font-bold tracking-[0.2em] text-[#135D43] uppercase">
-              Öğrenci &amp; Öğretmen
+              Öğrenci • Öğretmen • Yönetici
             </p>
             <h1 className="font-editorial mt-1.5 text-3xl font-medium tracking-tight text-[#0D2558]">
               Kampüse Giriş
             </h1>
           </div>
 
-          {/* Role Selector: Öğrenci / Öğretmen */}
-          <div className="mt-6 grid grid-cols-2 gap-1.5 rounded-xl border border-[#E5DEC9] bg-[#FCFBF8] p-1">
+          {/* Role Selector: Öğrenci / Öğretmen / Yönetici */}
+          <div className="mt-6 grid grid-cols-3 gap-1.5 rounded-xl border border-[#E5DEC9] bg-[#FCFBF8] p-1">
             <button
               type="button"
               onClick={() => handleRoleChange("student")}
               className={cn(
-                "flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold transition-all sm:text-sm",
+                "flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-all sm:gap-2 sm:text-sm",
                 role === "student"
                   ? "bg-[#0D2558] text-white shadow-sm"
                   : "text-[#5E6A78] hover:text-[#0D2558]"
               )}
             >
-              <GraduationCap className="h-4 w-4" />
+              <GraduationCap className="h-4 w-4 shrink-0" />
               <span>Öğrenci</span>
             </button>
             <button
               type="button"
               onClick={() => handleRoleChange("teacher")}
               className={cn(
-                "flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold transition-all sm:text-sm",
+                "flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-all sm:gap-2 sm:text-sm",
                 role === "teacher"
                   ? "bg-[#0D2558] text-white shadow-sm"
                   : "text-[#5E6A78] hover:text-[#0D2558]"
               )}
             >
-              <BookOpenCheck className="h-4 w-4" />
+              <BookOpenCheck className="h-4 w-4 shrink-0" />
               <span>Öğretmen</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRoleChange("admin")}
+              className={cn(
+                "flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-all sm:gap-2 sm:text-sm",
+                role === "admin"
+                  ? "bg-[#0D2558] text-white shadow-sm"
+                  : "text-[#5E6A78] hover:text-[#0D2558]"
+              )}
+            >
+              <ShieldCheck className="h-4 w-4 shrink-0" />
+              <span>Yönetici</span>
             </button>
           </div>
 
@@ -179,6 +201,8 @@ export default function LoginPage() {
               >
                 {role === "student"
                   ? "Kullanıcı Adı veya Öğrenci No"
+                  : role === "admin"
+                  ? "Kullanıcı Adı veya E-posta"
                   : "Kullanıcı Adı"}
               </label>
               <div className="relative mt-1.5">
@@ -190,7 +214,11 @@ export default function LoginPage() {
                   value={identifier}
                   onChange={(e) => setIdentifier(e.target.value)}
                   placeholder={
-                    role === "student" ? "kerem.yilmaz" : "selin.kaya"
+                    role === "student"
+                      ? "kerem.yilmaz"
+                      : role === "admin"
+                      ? "yonetici@dershane.edu.tr"
+                      : "selin.kaya"
                   }
                   className="w-full rounded-xl border border-[#DCE4EE] bg-[#F8FAFC] py-3 pr-4 pl-10 text-sm text-[#17241F] outline-none transition-all focus:border-[#0D2558] focus:bg-white focus:ring-2 focus:ring-[#0D2558]/10"
                 />
@@ -245,7 +273,9 @@ export default function LoginPage() {
                   ? "Giriş Yapılıyor..."
                   : role === "student"
                   ? "Öğrenci Paneline Gir"
-                  : "Öğretmen Paneline Gir"}
+                  : role === "teacher"
+                  ? "Öğretmen Paneline Gir"
+                  : "Yönetici Paneline Gir"}
               </span>
               <ArrowRight className="h-4 w-4 text-[#E8C483] transition-transform group-hover:translate-x-0.5" />
             </button>
