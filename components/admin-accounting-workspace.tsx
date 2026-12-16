@@ -22,13 +22,11 @@ import {
   Zap,
 } from "lucide-react";
 import {
-  Bar,
-  BarChart,
-  CartesianGrid,
+  Cell,
+  Pie,
+  PieChart,
   ResponsiveContainer,
   Tooltip,
-  XAxis,
-  YAxis,
 } from "recharts";
 import {
   getTeacherMonthlySalary,
@@ -2036,65 +2034,138 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                   (s, d) => s + d.Gider,
                   0
                 );
+                const donutData = [
+                  { name: "Toplam Gelir", value: totalGelir, color: "#135D43" },
+                  { name: "Toplam Gider", value: totalGider, color: "#E11D48" },
+                ].filter((d) => d.value > 0);
+                const totalVolume = totalGelir + totalGider;
+                const incomeRatio =
+                  totalVolume > 0
+                    ? Math.round((totalGelir / totalVolume) * 100)
+                    : 0;
 
                 return (
-                  <div className="space-y-3.5">
-                    {categoryChartData.map((item) => {
-                      const gelirPct = Math.round((item.Gelir / maxVal) * 100);
-                      const giderPct = Math.round((item.Gider / maxVal) * 100);
-                      const gelirShare =
-                        totalGelir > 0
-                          ? Math.round((item.Gelir / totalGelir) * 100)
-                          : 0;
-                      const giderShare =
-                        totalGider > 0
-                          ? Math.round((item.Gider / totalGider) * 100)
-                          : 0;
+                  <div className="grid grid-cols-1 items-center gap-6 md:grid-cols-12">
+                    {/* Donut Chart */}
+                    <div className="relative flex flex-col items-center justify-center md:col-span-5">
+                      <div className="relative h-[190px] w-[190px]">
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={donutData}
+                              dataKey="value"
+                              nameKey="name"
+                              cx="50%"
+                              cy="50%"
+                              innerRadius={56}
+                              outerRadius={80}
+                              paddingAngle={4}
+                              stroke="none"
+                            >
+                              {donutData.map((entry) => (
+                                <Cell key={entry.name} fill={entry.color} />
+                              ))}
+                            </Pie>
+                            <Tooltip
+                              formatter={(value) =>
+                                formatCurrency(Number(value ?? 0))
+                              }
+                            />
+                          </PieChart>
+                        </ResponsiveContainer>
+                        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
+                          <span className="text-[10px] font-semibold tracking-wider text-[#64748B] uppercase">
+                            Gelir Payı
+                          </span>
+                          <span className="font-editorial text-2xl font-bold text-[#11284B]">
+                            %{incomeRatio}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="mt-1 flex items-center gap-4 text-[11px]">
+                        <span className="font-semibold text-[#135D43]">
+                          Gelir: {formatCurrency(totalGelir)}
+                        </span>
+                        <span className="text-[#CBD5E1]">•</span>
+                        <span className="font-semibold text-rose-700">
+                          Gider: {formatCurrency(totalGider)}
+                        </span>
+                      </div>
+                    </div>
 
-                      return (
-                        <div
-                          key={item.fullName}
-                          className="rounded-xl border border-[#E9EBEE] bg-[#FAF8F5] p-3.5 transition hover:border-[#DCE4EE]"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="text-xs font-bold text-[#11284B]">
-                              {item.fullName}
-                            </span>
-                            <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                    {/* Refined Hairline Category Breakdown */}
+                    <div className="divide-y divide-[#F1F5F9] md:col-span-7">
+                      {categoryChartData.map((item) => {
+                        const gelirPct = Math.round(
+                          (item.Gelir / maxVal) * 100
+                        );
+                        const giderPct = Math.round(
+                          (item.Gider / maxVal) * 100
+                        );
+                        const gelirShare =
+                          totalGelir > 0
+                            ? Math.round((item.Gelir / totalGelir) * 100)
+                            : 0;
+                        const giderShare =
+                          totalGider > 0
+                            ? Math.round((item.Gider / totalGider) * 100)
+                            : 0;
+
+                        return (
+                          <div
+                            key={item.fullName}
+                            className="py-2.5 first:pt-0 last:pb-0"
+                          >
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-xs font-semibold text-[#11284B]">
+                                {item.fullName}
+                              </span>
+                              <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+                                {item.Gelir > 0 && (
+                                  <span className="text-[#135D43]">
+                                    +{formatCurrency(item.Gelir)}{" "}
+                                    <span className="text-[10px] opacity-75">
+                                      (%{gelirShare})
+                                    </span>
+                                  </span>
+                                )}
+                                {item.Gider > 0 && (
+                                  <span className="text-rose-700">
+                                    −{formatCurrency(item.Gider)}{" "}
+                                    <span className="text-[10px] opacity-75">
+                                      (%{giderShare})
+                                    </span>
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            <div className="mt-1.5 space-y-1">
                               {item.Gelir > 0 && (
-                                <span className="rounded-md bg-[#EAF6F0] px-2 py-0.5 text-[#135D43]">
-                                  +{formatCurrency(item.Gelir)} (%{gelirShare})
-                                </span>
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
+                                  <div
+                                    className="h-full rounded-full bg-[#135D43] transition-all"
+                                    style={{
+                                      width: `${Math.max(4, gelirPct)}%`,
+                                    }}
+                                  />
+                                </div>
                               )}
                               {item.Gider > 0 && (
-                                <span className="rounded-md bg-rose-50 px-2 py-0.5 text-rose-700">
-                                  −{formatCurrency(item.Gider)} (%{giderShare})
-                                </span>
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
+                                  <div
+                                    className="h-full rounded-full bg-[#E11D48] transition-all"
+                                    style={{
+                                      width: `${Math.max(4, giderPct)}%`,
+                                    }}
+                                  />
+                                </div>
                               )}
                             </div>
                           </div>
-
-                          <div className="mt-2.5 space-y-1.5">
-                            {item.Gelir > 0 && (
-                              <div className="h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-                                <div
-                                  className="h-full rounded-full bg-gradient-to-r from-[#135D43] to-[#248A65] transition-all"
-                                  style={{ width: `${Math.max(4, gelirPct)}%` }}
-                                />
-                              </div>
-                            )}
-                            {item.Gider > 0 && (
-                              <div className="h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-                                <div
-                                  className="h-full rounded-full bg-gradient-to-r from-[#E11D48] to-[#FB7185] transition-all"
-                                  style={{ width: `${Math.max(4, giderPct)}%` }}
-                                />
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
+                        );
+                      })}
+                    </div>
                   </div>
                 );
               })()}
@@ -2158,48 +2229,80 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                     </p>
                   </div>
 
-                  <div className="space-y-4">
-                    <div className="rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] p-3.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-[#11284B]">
-                          Öğrenci Tahsilat Oranı
-                        </span>
-                        <span className="font-bold text-[#135D43]">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3.5 rounded-xl border border-[#E9EBEE] bg-[#FAF8F5] px-4 py-3">
+                      <div className="relative h-12 w-12 shrink-0">
+                        <svg viewBox="0 0 36 36" className="h-12 w-12 -rotate-90">
+                          <circle
+                            cx="18"
+                            cy="18"
+                            r="15"
+                            fill="none"
+                            stroke="#E2E8F0"
+                            strokeWidth="3.5"
+                          />
+                          <circle
+                            cx="18"
+                            cy="18"
+                            r="15"
+                            fill="none"
+                            stroke="#135D43"
+                            strokeWidth="3.5"
+                            strokeDasharray={`${tuitionPct * 0.942} 100`}
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-[#135D43]">
                           %{tuitionPct}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-[11px] text-[#64748B]">
-                        {formatCurrency(collectedTuition)} /{" "}
-                        {formatCurrency(totalAgreedTuition)} ({students.length}{" "}
-                        öğrenci)
-                      </p>
-                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-                        <div
-                          className="h-full rounded-full bg-[#135D43] transition-all"
-                          style={{ width: `${tuitionPct}%` }}
-                        />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-[#11284B]">
+                          Öğrenci Tahsilat Oranı
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#64748B]">
+                          {formatCurrency(collectedTuition)} /{" "}
+                          {formatCurrency(totalAgreedTuition)} ({students.length}{" "}
+                          öğrenci)
+                        </p>
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] p-3.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-[#11284B]">
-                          Aylık Kadro Ödemesi ({teachers.length + staffMembers.length}{" "}
-                          kişi)
-                        </span>
-                        <span className="font-bold text-[#92400E]">
+                    <div className="flex items-center gap-3.5 rounded-xl border border-[#E9EBEE] bg-[#FAF8F5] px-4 py-3">
+                      <div className="relative h-12 w-12 shrink-0">
+                        <svg viewBox="0 0 36 36" className="h-12 w-12 -rotate-90">
+                          <circle
+                            cx="18"
+                            cy="18"
+                            r="15"
+                            fill="none"
+                            stroke="#E2E8F0"
+                            strokeWidth="3.5"
+                          />
+                          <circle
+                            cx="18"
+                            cy="18"
+                            r="15"
+                            fill="none"
+                            stroke="#B18A52"
+                            strokeWidth="3.5"
+                            strokeDasharray={`${payrollPct * 0.942} 100`}
+                            strokeLinecap="round"
+                          />
+                        </svg>
+                        <span className="absolute inset-0 flex items-center justify-center text-[10px] font-bold text-[#92400E]">
                           %{payrollPct}
                         </span>
                       </div>
-                      <p className="mt-0.5 text-[11px] text-[#64748B]">
-                        {formatCurrency(paidPayroll)} /{" "}
-                        {formatCurrency(totalMonthlyPayroll)}
-                      </p>
-                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
-                        <div
-                          className="h-full rounded-full bg-[#B18A52] transition-all"
-                          style={{ width: `${payrollPct}%` }}
-                        />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-xs font-bold text-[#11284B]">
+                          Aylık Kadro Ödemesi ({teachers.length + staffMembers.length}{" "}
+                          kişi)
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[#64748B]">
+                          {formatCurrency(paidPayroll)} /{" "}
+                          {formatCurrency(totalMonthlyPayroll)}
+                        </p>
                       </div>
                     </div>
                   </div>
