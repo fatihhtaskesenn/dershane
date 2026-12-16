@@ -3,14 +3,18 @@
 import React from "react";
 import { usePathname } from "next/navigation";
 import {
+  Banknote,
   BookOpenCheck,
+  Building2,
   CalendarDays,
   CalendarPlus,
+  CreditCard,
   FileUp,
   GraduationCap,
   Image as ImageIcon,
   Layers,
   LayoutDashboard,
+  Receipt,
   UserPlus,
   Users,
   Wallet,
@@ -79,6 +83,33 @@ const ADMIN_NAV: SidebarNavItem[] = [
   },
 ];
 
+const ACCOUNTING_NAV: SidebarNavItem[] = [
+  {
+    label: "Muhasebe Özeti",
+    href: "/admin/accounting",
+    icon: Wallet,
+    section: "Finansal Yönetim",
+  },
+  {
+    label: "Öğrenci Tahsilatları",
+    href: "/admin/accounting/receivables",
+    icon: CreditCard,
+    section: "Gelir & Tahsilat",
+  },
+  {
+    label: "Öğretmen Ödemeleri",
+    href: "/admin/accounting/salaries",
+    icon: Banknote,
+    section: "Gider & Hakediş",
+  },
+  {
+    label: "Kurum Giderleri",
+    href: "/admin/accounting/expenses",
+    icon: Receipt,
+    section: "Gider & Hakediş",
+  },
+];
+
 export default function AdminLayout({
   children,
 }: {
@@ -90,17 +121,30 @@ export default function AdminLayout({
     return <>{children}</>;
   }
 
+  const isAccounting = pathname.startsWith("/admin/accounting");
+
   return (
     <PanelSidebar
-      portalName="Yönetici Paneli"
+      portalName={isAccounting ? "Muhasebe Paneli" : "Yönetici Paneli"}
       userName="Ahmet Hakan Demir"
       userMeta="Kurum Müdürü • Süper Yönetici"
-      items={ADMIN_NAV}
-      highlightedAction={{
-        label: "Muhasebe & Finans",
-        href: "/admin/accounting",
-        icon: Wallet,
-      }}
+      items={isAccounting ? ACCOUNTING_NAV : ADMIN_NAV}
+      modeSwitcher={[
+        {
+          label: "Muhasebe & Finans",
+          href: "/admin/accounting",
+          icon: Wallet,
+          active: isAccounting,
+          variant: "gold",
+        },
+        {
+          label: "Kampüs Yönetimi",
+          href: "/admin/dashboard",
+          icon: Building2,
+          active: !isAccounting,
+          variant: "navy",
+        },
+      ]}
       logoutHref="/admin"
     >
       {children}
