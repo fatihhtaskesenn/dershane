@@ -107,6 +107,7 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
   const [txMethod, setTxMethod] =
     useState<AccountingTransaction["paymentMethod"]>("Havale / EFT");
   const [txPerson, setTxPerson] = useState("");
+  const [rosterSearch, setRosterSearch] = useState("");
 
   useEffect(() => {
     setTxDate(new Date().toISOString().slice(0, 10));
@@ -217,7 +218,16 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
     setTxPerson(teacherName);
     setTxTitle(`${teacherName} — Aylık Ders & Danışmanlık Hakedişi`);
     setTxAmount(String(suggestedAmount));
-    setTxStatus("Bekliyor");
+    setTxStatus("Ödendi");
+  };
+
+  const handleQuickStudentInstallment = (studentName: string) => {
+    setTxType("Gelir");
+    setTxCategory("Kayıt / Taksit");
+    setTxPerson(studentName);
+    setTxTitle(`${studentName} — Taksit Ödemesi`);
+    if (!txAmount) setTxAmount("14500");
+    setTxStatus("Ödendi");
   };
 
   const meta = VIEW_META[view];
@@ -420,23 +430,65 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
 
             <div>
               <label className="mb-1 block font-semibold text-[#11284B]">
-                İlgili Kişi (Opsiyonel)
+                {txCategory === "Kayıt / Taksit"
+                  ? "Öğrenci Seç"
+                  : txCategory === "Personel Maaşı"
+                  ? "Öğretmen Seç"
+                  : "İlgili Kişi (Opsiyonel)"}
               </label>
-              <input
-                list="acc-persons"
-                value={txPerson}
-                onChange={(e) => setTxPerson(e.target.value)}
-                placeholder="Öğrenci veya Öğretmen"
-                className="w-full rounded-lg border border-[#DCE4EE] bg-[#FAF8F5] px-3 py-2 text-[#11284B]"
-              />
-              <datalist id="acc-persons">
-                {students.map((s) => (
-                  <option key={s.id} value={s.name} />
-                ))}
-                {teachers.map((t) => (
-                  <option key={t.id} value={t.name} />
-                ))}
-              </datalist>
+              {txCategory === "Kayıt / Taksit" ? (
+                <select
+                  required
+                  value={txPerson}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    setTxPerson(name);
+                    if (name) {
+                      setTxTitle(`${name} — Taksit Ödemesi`);
+                    }
+                  }}
+                  className="w-full rounded-lg border border-[#DCE4EE] bg-[#FAF8F5] px-3 py-2 font-medium text-[#11284B]"
+                >
+                  <option value="">
+                    Öğrenci seçin ({students.length} öğrenci)
+                  </option>
+                  {students.map((s) => (
+                    <option key={s.id} value={s.name}>
+                      {s.name} ({s.className} · {s.studentNo})
+                    </option>
+                  ))}
+                </select>
+              ) : txCategory === "Personel Maaşı" ? (
+                <select
+                  required
+                  value={txPerson}
+                  onChange={(e) => {
+                    const name = e.target.value;
+                    setTxPerson(name);
+                    if (name) {
+                      setTxTitle(`${name} — Maaş / Hakediş Ödemesi`);
+                    }
+                  }}
+                  className="w-full rounded-lg border border-[#DCE4EE] bg-[#FAF8F5] px-3 py-2 font-medium text-[#11284B]"
+                >
+                  <option value="">
+                    Öğretmen seçin ({teachers.length} öğretmen)
+                  </option>
+                  {teachers.map((t) => (
+                    <option key={t.id} value={t.name}>
+                      {t.name} ({t.branch})
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <input
+                  type="text"
+                  value={txPerson}
+                  onChange={(e) => setTxPerson(e.target.value)}
+                  placeholder="Kurum / Kişi adı"
+                  className="w-full rounded-lg border border-[#DCE4EE] bg-[#FAF8F5] px-3 py-2 text-[#11284B]"
+                />
+              )}
             </div>
 
             <div>
@@ -498,42 +550,178 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
           </button>
         </form>
 
-        {/* Right Card: Teacher Salary Roster on 'salaries' view, otherwise Category Chart */}
-        {view === "salaries" ? (
+        {/* Right Card: Contextual Roster for receivables/salaries, otherwise Category Chart */}
+        {view === "receivables" ? (
           <div className="rounded-2xl border border-[#DCE4EE] bg-white p-5 shadow-2xs lg:col-span-7">
-            <div className="mb-4 border-b border-[#E9EBEE] pb-3">
-              <h2 className="font-editorial text-xl font-semibold text-[#11284B]">
-                Öğretmen Kadrosu — Ders Yükü &amp; Hakediş Hazırlama
-              </h2>
-              <p className="text-xs text-[#64748B]">
-                Öğretmenin yanındaki butona tıklayarak haftalık ders saatine
-                göre ödeme kaydını forma otomatik doldurabilirsiniz.
-              </p>
+            <div className="mb-3 flex flex-col justify-between gap-2 border-b border-[#E9EBEE] pb-3 sm:flex-row sm:items-center">
+              <div>
+                <h2 className="font-editorial text-xl font-semibold text-[#11284B]">
+                  Mevcut Öğrenciler — Taksit &amp; Ödeme Seçimi
+                </h2>
+                <p className="text-xs text-[#64748B]">
+                  Öğrenci seçip taksit ödemesi ekleyin veya bekleyen taksiti tek
+                  tıkla tahsil edin.
+                </p>
+              </div>
+              <div className="relative w-full sm:w-52">
+                <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+                <input
+                  type="text"
+                  value={rosterSearch}
+                  onChange={(e) => setRosterSearch(e.target.value)}
+                  placeholder="Öğrenci ara..."
+                  className="w-full rounded-lg border border-[#DCE4EE] bg-[#FAF8F5] py-1.5 pr-3 pl-8 text-xs text-[#11284B] focus:border-[#135D43] focus:bg-white focus:outline-none"
+                />
+              </div>
             </div>
-            <div className="max-h-[270px] divide-y divide-[#F1F5F9] overflow-y-auto pr-1 text-xs">
-              {teachers.map((t) => {
-                const hrs = t.schedule.length + t.oneOnOneSlots.length;
-                return (
-                  <div
-                    key={t.id}
-                    className="flex items-center justify-between gap-3 py-2.5"
-                  >
-                    <div>
-                      <p className="font-bold text-[#11284B]">{t.name}</p>
-                      <p className="text-[11px] text-[#64748B]">
-                        {t.branch} · {hrs} Saat/Hf
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleQuickTeacherSalary(t.name, hrs)}
-                      className="rounded-lg border border-[#E8C483] bg-[#FFFBEB] px-3 py-1.5 text-[11px] font-bold text-[#8A6508] hover:bg-[#FEF3C7]"
+            <div className="max-h-[280px] divide-y divide-[#F1F5F9] overflow-y-auto pr-1 text-xs">
+              {students
+                .filter((s) => {
+                  const q = rosterSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    s.name.toLowerCase().includes(q) ||
+                    s.className.toLowerCase().includes(q) ||
+                    s.studentNo.toLowerCase().includes(q)
+                  );
+                })
+                .map((stu) => {
+                  const stuTxs = accountingTxs.filter(
+                    (t) => t.type === "Gelir" && t.personName === stu.name
+                  );
+                  const paid = stuTxs
+                    .filter((t) => t.status === "Ödendi")
+                    .reduce((sum, t) => sum + t.amount, 0);
+                  const pendingTx = stuTxs.find((t) => t.status !== "Ödendi");
+                  const isSelected = txPerson === stu.name;
+
+                  return (
+                    <div
+                      key={stu.id}
+                      className={`flex flex-wrap items-center justify-between gap-2 px-2 py-2.5 transition ${
+                        isSelected ? "rounded-lg bg-[#EAF6F0]/70" : ""
+                      }`}
                     >
-                      Ödeme Hazırla
-                    </button>
-                  </div>
-                );
-              })}
+                      <div className="min-w-0">
+                        <p className="font-bold text-[#11284B]">{stu.name}</p>
+                        <p className="text-[11px] text-[#64748B]">
+                          {stu.className} · No: {stu.studentNo}
+                          {paid > 0 && (
+                            <span className="ml-2 font-semibold text-[#135D43]">
+                              · Ödenen: {formatCurrency(paid)}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {pendingTx && (
+                          <button
+                            type="button"
+                            onClick={() => toggleAccountingTxStatus(pendingTx.id)}
+                            className="rounded-lg bg-[#135D43] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#0E4A35]"
+                          >
+                            Tahsil Et ({formatCurrency(pendingTx.amount)})
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleQuickStudentInstallment(stu.name)}
+                          className="rounded-lg border border-[#135D43]/30 bg-[#EAF6F0] px-2.5 py-1.5 text-[11px] font-bold text-[#135D43] hover:bg-[#D5EFE2]"
+                        >
+                          {isSelected ? "Seçili" : "Taksit Öde"}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+            </div>
+          </div>
+        ) : view === "salaries" ? (
+          <div className="rounded-2xl border border-[#DCE4EE] bg-white p-5 shadow-2xs lg:col-span-7">
+            <div className="mb-3 flex flex-col justify-between gap-2 border-b border-[#E9EBEE] pb-3 sm:flex-row sm:items-center">
+              <div>
+                <h2 className="font-editorial text-xl font-semibold text-[#11284B]">
+                  Mevcut Öğretmenler — Hakediş &amp; Ücret Ödeme
+                </h2>
+                <p className="text-xs text-[#64748B]">
+                  Öğretmen seçip maaş/ders ücreti ödeyin veya bekleyen ödemeyi
+                  onaylayın.
+                </p>
+              </div>
+              <div className="relative w-full sm:w-52">
+                <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#64748B]" />
+                <input
+                  type="text"
+                  value={rosterSearch}
+                  onChange={(e) => setRosterSearch(e.target.value)}
+                  placeholder="Öğretmen ara..."
+                  className="w-full rounded-lg border border-[#DCE4EE] bg-[#FAF8F5] py-1.5 pr-3 pl-8 text-xs text-[#11284B] focus:border-[#135D43] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+            <div className="max-h-[280px] divide-y divide-[#F1F5F9] overflow-y-auto pr-1 text-xs">
+              {teachers
+                .filter((t) => {
+                  const q = rosterSearch.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    t.name.toLowerCase().includes(q) ||
+                    t.branch.toLowerCase().includes(q)
+                  );
+                })
+                .map((t) => {
+                  const hrs = t.schedule.length + t.oneOnOneSlots.length;
+                  const tTxs = accountingTxs.filter(
+                    (tx) =>
+                      tx.type === "Gider" &&
+                      tx.category === "Personel Maaşı" &&
+                      tx.personName === t.name
+                  );
+                  const paid = tTxs
+                    .filter((tx) => tx.status === "Ödendi")
+                    .reduce((sum, tx) => sum + tx.amount, 0);
+                  const pendingTx = tTxs.find((tx) => tx.status !== "Ödendi");
+                  const isSelected = txPerson === t.name;
+
+                  return (
+                    <div
+                      key={t.id}
+                      className={`flex flex-wrap items-center justify-between gap-2 px-2 py-2.5 transition ${
+                        isSelected ? "rounded-lg bg-[#FFFBEB]" : ""
+                      }`}
+                    >
+                      <div className="min-w-0">
+                        <p className="font-bold text-[#11284B]">{t.name}</p>
+                        <p className="text-[11px] text-[#64748B]">
+                          {t.branch} · {hrs} Saat/Hf
+                          {paid > 0 && (
+                            <span className="ml-2 font-semibold text-[#135D43]">
+                              · Ödenen: {formatCurrency(paid)}
+                            </span>
+                          )}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-1.5">
+                        {pendingTx && (
+                          <button
+                            type="button"
+                            onClick={() => toggleAccountingTxStatus(pendingTx.id)}
+                            className="rounded-lg bg-[#135D43] px-2.5 py-1.5 text-[11px] font-bold text-white hover:bg-[#0E4A35]"
+                          >
+                            Ödendi Yap ({formatCurrency(pendingTx.amount)})
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleQuickTeacherSalary(t.name, hrs)}
+                          className="rounded-lg border border-[#E8C483] bg-[#FFFBEB] px-3 py-1.5 text-[11px] font-bold text-[#8A6508] hover:bg-[#FEF3C7]"
+                        >
+                          {isSelected ? "Seçili" : "Ücret Öde"}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
             </div>
           </div>
         ) : (
