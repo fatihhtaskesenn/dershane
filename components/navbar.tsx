@@ -14,7 +14,6 @@ import {
   X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { ThemeToggleButton } from "@/components/theme-provider";
 
 const NAV_LINKS = [
   { label: "Ana Sayfa", href: "/" },
@@ -108,12 +107,8 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Far Right: Social Links + Theme Toggle + Kampüse Giriş Pill */}
+        {/* Far Right: Social Links + Kampüse Giriş Pill */}
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-          <ThemeToggleButton
-            compact
-            className="border-white/20! bg-white/10! text-white! hover:border-[#E8C483]!"
-          />
           {/* Desktop Social Media Links */}
           <div className="hidden items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 backdrop-blur-xs xl:flex">
             <a

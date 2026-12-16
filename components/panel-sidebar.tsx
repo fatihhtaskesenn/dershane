@@ -240,9 +240,11 @@ export function PanelSidebar({
 
       {/* Bottom Actions */}
       <div className="mt-2 space-y-1 border-t border-[#E9EBEE] pt-2.5">
-        <div className="px-1 pb-1">
-          <ThemeToggleButton className="w-full justify-center" />
-        </div>
+        {isAdmin && (
+          <div className="px-1 pb-1">
+            <ThemeToggleButton className="w-full justify-center" />
+          </div>
+        )}
         <Link
           href="/"
           className="flex items-center gap-3 rounded-lg px-3.5 py-2 text-[13.5px] font-medium text-[#737B86] transition-colors hover:bg-[#F8F7F3] hover:text-[#203B5C]"
@@ -298,7 +300,7 @@ export function PanelSidebar({
           <span className="text-xs font-semibold tracking-wider text-[#B18A52] uppercase">
             {portalName}
           </span>
-          <ThemeToggleButton compact />
+          {isAdmin ? <ThemeToggleButton compact /> : <span className="w-8" />}
         </header>
 
         {/* Exam Countdown Bar (MSÜ / TYT / AYT) + Today's Date (Fixed at top of page, scrolls naturally) */}

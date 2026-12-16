@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import { Moon, Sun } from "lucide-react";
 
 type Theme = "light" | "dark";
@@ -20,11 +21,13 @@ const ThemeContext = createContext<ThemeContextValue>({
 const THEME_STORAGE_KEY = "dershane_theme_v1";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const isAdminRoute = pathname.startsWith("/admin");
   const [theme, setThemeState] = useState<Theme>("light");
 
-  const applyTheme = (next: Theme) => {
+  const applyTheme = (next: Theme, allowDark: boolean) => {
     const root = document.documentElement;
-    if (next === "dark") {
+    if (allowDark && next === "dark") {
       root.classList.add("dark");
       root.style.colorScheme = "dark";
     } else {
@@ -36,18 +39,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-      if (saved === "dark" || saved === "light") {
-        setThemeState(saved);
-        applyTheme(saved);
-      }
+      const next: Theme = saved === "dark" ? "dark" : "light";
+      setThemeState(next);
+      applyTheme(next, isAdminRoute);
     } catch {
-      // Ignore storage errors
+      applyTheme("light", false);
     }
-  }, []);
+  }, [isAdminRoute]);
 
   const setTheme = (next: Theme) => {
     setThemeState(next);
-    applyTheme(next);
+    applyTheme(next, isAdminRoute);
     try {
       window.localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
