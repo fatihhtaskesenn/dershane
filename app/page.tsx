@@ -1,15 +1,30 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import { AcademicMarquee } from "@/components/academic-marquee";
 import { HomeEcosystemBand } from "@/components/home-ecosystem-band";
-import { WhyDershaneSection } from "@/components/why-dershane-section";
-import { InstagramReelsSection } from "@/components/instagram-reels-section";
 import { useCampus } from "@/lib/campus-store";
+
+const InstagramReelsSection = dynamic(
+  () =>
+    import("@/components/instagram-reels-section").then(
+      (m) => m.InstagramReelsSection
+    ),
+  { ssr: true }
+);
+
+const WhyDershaneSection = dynamic(
+  () =>
+    import("@/components/why-dershane-section").then(
+      (m) => m.WhyDershaneSection
+    ),
+  { ssr: true }
+);
 
 interface FeaturedStudent {
   rank: string;
@@ -62,6 +77,7 @@ export default function HomePage() {
   const heroRef = useRef<HTMLElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const hasLeftHeroRef = useRef(false);
+  const [videoReady, setVideoReady] = useState(false);
 
   useEffect(() => {
     const heroEl = heroRef.current;
@@ -97,14 +113,27 @@ export default function HomePage() {
         ref={heroRef}
         className="relative flex min-h-[70svh] w-full items-end overflow-hidden bg-[#18191C] sm:min-h-[calc(100svh-98px)] lg:min-h-[calc(100svh-114px)]"
       >
+        <Image
+          src="/images/hero-academy.jpg"
+          alt="DERSHANE Kampüs"
+          fill
+          priority
+          sizes="100vw"
+          className="object-cover object-top"
+        />
         <video
           ref={videoRef}
           src="/videos/dershanevideogiris.mp4"
+          poster="/images/hero-academy.jpg"
           autoPlay
           muted
           playsInline
-          preload="auto"
-          className="absolute inset-0 h-full w-full object-cover object-top"
+          preload="metadata"
+          onLoadedData={() => setVideoReady(true)}
+          onCanPlay={() => setVideoReady(true)}
+          className={`absolute inset-0 h-full w-full object-cover object-top transition-opacity duration-500 ${
+            videoReady ? "opacity-100" : "opacity-0"
+          }`}
         />
 
         {/* Soft Feathered Bottom Dissolve Into Trust Ribbon (#F0F7F4) */}

@@ -14,19 +14,19 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
     pathname.startsWith("/teacher") ||
     pathname.startsWith("/admin");
 
-  if (isPanelRoute) {
-    return <CampusProvider>{children}</CampusProvider>;
-  }
-
   return (
     <CampusProvider>
-      <SmoothScroll>
-        <div className="flex min-h-screen flex-col bg-[#FCFBF8] text-[#17241F]">
-          <Navbar />
-          <main className="flex-1">{children}</main>
-          <Footer />
-        </div>
-      </SmoothScroll>
+      {isPanelRoute ? (
+        children
+      ) : (
+        <SmoothScroll>
+          <div className="flex min-h-screen flex-col bg-[#FCFBF8] text-[#17241F]">
+            <Navbar />
+            <main className="flex-1">{children}</main>
+            <Footer />
+          </div>
+        </SmoothScroll>
+      )}
     </CampusProvider>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import {
   ExternalLink,
@@ -77,6 +77,24 @@ function toInstagramEmbedUrl(url: string): string | null {
 export function InstagramReelsSection() {
   const { siteContent } = useCampus();
   const [unmutedId, setUnmutedId] = useState<string | null>(null);
+  const sectionRef = useRef<HTMLElement>(null);
+  const [inView, setInView] = useState(false);
+
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "300px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   const reels =
     siteContent.instagramReels && siteContent.instagramReels.length > 0
@@ -84,7 +102,10 @@ export function InstagramReelsSection() {
       : DEFAULT_REELS;
 
   return (
-    <section className="border-b border-[#DCE8E2] bg-[#FCFBF8] py-10 sm:py-14">
+    <section
+      ref={sectionRef}
+      className="border-b border-[#DCE8E2] bg-[#FCFBF8] py-10 sm:py-14"
+    >
       <div className="w-full px-5 sm:px-10 lg:px-14">
         {/* Section Header */}
         <div className="mb-6 flex flex-col justify-between gap-3 sm:mb-8 sm:flex-row sm:items-end">
@@ -140,13 +161,13 @@ export function InstagramReelsSection() {
                 ) : (
                   <>
                     <video
-                      src={reel.videoSrc}
+                      src={inView ? reel.videoSrc : undefined}
                       poster={reel.poster}
-                      autoPlay
+                      autoPlay={inView}
                       loop
                       muted={isMuted}
                       playsInline
-                      preload="metadata"
+                      preload={inView ? "metadata" : "none"}
                       className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
                     />
 
