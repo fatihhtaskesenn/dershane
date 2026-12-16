@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowDownRight,
+  ArrowLeft,
   ArrowUpRight,
   Banknote,
   BookOpen,
@@ -120,6 +121,7 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
   } = useCampus();
 
   // Master-detail selections for receivables & salaries
+  const [mobilePanel, setMobilePanel] = useState<"list" | "detail">("list");
   const [selectedStudentId, setSelectedStudentId] = useState<string>(
     students[0]?.id ?? ""
   );
@@ -451,13 +453,45 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
         <p className="mt-1 text-xs text-[#64748B] sm:text-sm">{meta.desc}</p>
       </div>
 
+      {/* Mobile Quick Section Switcher (Simple & Clear) */}
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:hidden">
+        {[
+          { id: "overview", label: "Özet", href: "/admin/accounting" },
+          { id: "receivables", label: "Ödeme Al", href: "/admin/accounting/receivables" },
+          { id: "salaries", label: "Öğretmen", href: "/admin/accounting/salaries" },
+          { id: "staff", label: "Personel", href: "/admin/accounting/staff" },
+          { id: "bills", label: "Kira & Fatura", href: "/admin/accounting/bills" },
+          { id: "materials", label: "Yayın", href: "/admin/accounting/materials" },
+          { id: "expenses", label: "Gelir / Gider", href: "/admin/accounting/expenses" },
+        ].map((tab) => {
+          const isCur = view === tab.id;
+          return (
+            <Link
+              key={tab.id}
+              href={tab.href}
+              className={`shrink-0 rounded-full px-3 py-1.5 text-[11px] font-semibold transition ${
+                isCur
+                  ? "bg-[#135D43] text-white shadow-2xs"
+                  : "border border-[#DCE4EE] bg-white text-[#203B5C]"
+              }`}
+            >
+              {tab.label}
+            </Link>
+          );
+        })}
+      </div>
+
       {/* =====================================================================
           VIEW 1: ÖDEME AL (STUDENT MASTER-DETAIL WORKSPACE)
          ===================================================================== */}
       {view === "receivables" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* LEFT: Student List */}
-          <div className="flex flex-col overflow-hidden rounded-2xl border border-[#DCE4EE] bg-white shadow-2xs lg:col-span-5">
+          <div
+            className={`${
+              mobilePanel === "list" ? "flex" : "hidden lg:flex"
+            } flex-col overflow-hidden rounded-2xl border border-[#DCE4EE] bg-white shadow-2xs lg:col-span-5`}
+          >
             <div className="space-y-2.5 border-b border-[#E9EBEE] bg-[#FCFBF8] p-4">
               <div className="flex items-center justify-between">
                 <h2 className="text-sm font-bold text-[#11284B]">
@@ -526,6 +560,7 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                         setSelectedStudentId(stu.id);
                         setEditingContract(false);
                         setTxTitle("");
+                        setMobilePanel("detail");
                       }}
                       className={`flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs transition ${
                         isActive
@@ -566,7 +601,19 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
 
           {/* RIGHT: Selected Student Contract, Package, 1-on-1s, Payments & Take Payment */}
           {selectedStudent && (
-            <div className="space-y-4 lg:col-span-7">
+            <div
+              className={`${
+                mobilePanel === "detail" ? "block" : "hidden lg:block"
+              } space-y-4 lg:col-span-7`}
+            >
+              <button
+                type="button"
+                onClick={() => setMobilePanel("list")}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE4EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#203B5C] lg:hidden"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Öğrenci Listesine Dön</span>
+              </button>
               {(() => {
                 const paid = selectedStudentTxs
                   .filter((t) => t.status === "Ödendi")
@@ -1019,7 +1066,11 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
       {view === "salaries" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* LEFT: Teacher List */}
-          <div className="flex flex-col overflow-hidden rounded-2xl border border-[#DCE4EE] bg-white shadow-2xs lg:col-span-5">
+          <div
+            className={`${
+              mobilePanel === "list" ? "flex" : "hidden lg:flex"
+            } flex-col overflow-hidden rounded-2xl border border-[#DCE4EE] bg-white shadow-2xs lg:col-span-5`}
+          >
             <div className="space-y-2.5 border-b border-[#E9EBEE] bg-[#FCFBF8] p-4">
               <h2 className="text-sm font-bold text-[#11284B]">
                 Öğretmenler ({filteredTeachers.length})
@@ -1060,6 +1111,7 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                       setSelectedTeacherId(t.id);
                       setEditingSalary(false);
                       setTxTitle("");
+                      setMobilePanel("detail");
                     }}
                     className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs transition ${
                       isActive
@@ -1110,7 +1162,19 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                 : 0;
 
             return (
-            <div className="space-y-5 lg:col-span-7">
+            <div
+              className={`${
+                mobilePanel === "detail" ? "block" : "hidden lg:block"
+              } space-y-5 lg:col-span-7`}
+            >
+              <button
+                type="button"
+                onClick={() => setMobilePanel("list")}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE4EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#203B5C] lg:hidden"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                <span>Öğretmen Listesine Dön</span>
+              </button>
               <div className="rounded-2xl border border-[#DCE4EE] bg-white p-5 shadow-2xs">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
@@ -1362,7 +1426,11 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
       {view === "staff" && (
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           {/* LEFT: Staff List + Add Staff */}
-          <div className="flex flex-col overflow-hidden rounded-2xl border border-[#DCE4EE] bg-white shadow-2xs lg:col-span-5">
+          <div
+            className={`${
+              mobilePanel === "list" ? "flex" : "hidden lg:flex"
+            } flex-col overflow-hidden rounded-2xl border border-[#DCE4EE] bg-white shadow-2xs lg:col-span-5`}
+          >
             <div className="space-y-2.5 border-b border-[#E9EBEE] bg-[#FCFBF8] p-4">
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-bold text-[#11284B]">
@@ -1479,6 +1547,7 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                       setSelectedStaffId(st.id);
                       setEditingStaffSalary(false);
                       setTxTitle("");
+                      setMobilePanel("detail");
                     }}
                     className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs transition ${
                       isActive
@@ -1532,7 +1601,19 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                 : 0;
 
             return (
-              <div className="space-y-5 lg:col-span-7">
+              <div
+                className={`${
+                  mobilePanel === "detail" ? "block" : "hidden lg:block"
+                } space-y-5 lg:col-span-7`}
+              >
+                <button
+                  type="button"
+                  onClick={() => setMobilePanel("list")}
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE4EE] bg-white px-3 py-1.5 text-xs font-semibold text-[#203B5C] lg:hidden"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Personel Listesine Dön</span>
+                </button>
                 <div className="rounded-2xl border border-[#DCE4EE] bg-white p-5 shadow-2xs">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
@@ -1798,28 +1879,28 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
         view === "bills" ||
         view === "materials") && (
         <>
-          {/* 4 KPI Cards */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-[#BBE0CE] border-t-[3px] border-t-[#135D43] bg-white p-5 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] font-bold tracking-wider text-[#64748B] uppercase">
-                  Tahsil Edilen Gelir
+          {/* 4 KPI Cards (2x2 on mobile, 4-col on desktop) */}
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+            <div className="rounded-2xl border border-[#BBE0CE] border-t-[3px] border-t-[#135D43] bg-white p-3.5 shadow-2xs sm:p-5">
+              <div className="flex items-center justify-between gap-1">
+                <p className="text-[10px] font-bold tracking-wider text-[#64748B] uppercase sm:text-[11px]">
+                  Tahsil Edilen
                 </p>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EAF6F0] text-[#135D43]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#EAF6F0] text-[#135D43] sm:h-8 sm:w-8">
                   <ArrowUpRight className="h-4 w-4" />
                 </span>
               </div>
-              <p className="font-editorial mt-2 text-2xl font-bold text-[#135D43] sm:text-3xl">
+              <p className="font-editorial mt-2 text-lg font-bold text-[#135D43] sm:text-3xl">
                 {formatCurrency(kpis.paidIncome)}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-[#FDE68A] border-t-[3px] border-t-[#B8860B] bg-white p-5 shadow-2xs">
-              <div className="flex items-center justify-between">
-                <p className="text-[11px] font-bold tracking-wider text-[#64748B] uppercase">
-                  Bekleyen Tahsilat
+            <div className="rounded-2xl border border-[#FDE68A] border-t-[3px] border-t-[#B8860B] bg-white p-3.5 shadow-2xs sm:p-5">
+              <div className="flex items-center justify-between gap-1">
+                <p className="text-[10px] font-bold tracking-wider text-[#64748B] uppercase sm:text-[11px]">
+                  Bekleyen
                 </p>
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#FFFBEB] text-[#B8860B]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#FFFBEB] text-[#B8860B] sm:h-8 sm:w-8">
                   <Clock className="h-4 w-4" />
                 </span>
               </div>
@@ -2377,7 +2458,54 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
+            {/* Mobile Card List (Zero Horizontal Scroll) */}
+            <div className="divide-y divide-[#F1F5F9] sm:hidden">
+              {scopedTxs.map((tx) => (
+                <div key={tx.id} className="space-y-1.5 px-4 py-3 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#11284B]">{tx.title}</p>
+                      <p className="text-[11px] text-[#64748B]">
+                        {tx.date} · {tx.category}
+                        {tx.personName ? ` · ${tx.personName}` : ""}
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 font-bold ${
+                        tx.type === "Gelir" ? "text-[#135D43]" : "text-rose-700"
+                      }`}
+                    >
+                      {tx.type === "Gelir" ? "+" : "−"}
+                      {formatCurrency(tx.amount)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => toggleAccountingTxStatus(tx.id)}
+                      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                        tx.status === "Ödendi"
+                          ? "bg-[#EAF6F0] text-[#135D43]"
+                          : tx.status === "Gecikmiş"
+                          ? "bg-rose-50 text-rose-700"
+                          : "bg-amber-50 text-amber-700"
+                      }`}
+                    >
+                      {tx.status}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => deleteAccountingTx(tx.id)}
+                      className="rounded p-1 text-[#94A3B8] hover:text-rose-600"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[740px] text-left text-xs">
                 <thead className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-[10px] font-bold tracking-wider text-[#64748B] uppercase">
                   <tr>
