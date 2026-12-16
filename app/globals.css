@@ -115,6 +115,10 @@ html.dark .bg-\[\#EEF2F6\],
 html.dark .bg-\[\#F2EDE3\],
 html.dark .bg-\[\#EEF3F9\],
 html.dark .bg-\[\#F1F5F9\],
+html.dark .bg-\[\#E9EBEE\],
+html.dark .bg-\[\#E2E8F0\],
+html.dark .bg-\[\#EFECE3\],
+html.dark .bg-\[\#DCE8E2\],
 html.dark .bg-slate-50,
 html.dark .bg-slate-100,
 html.dark .bg-gray-50,
@@ -149,6 +153,8 @@ html.dark .bg-\[\#FFFBEB\],
 html.dark .bg-\[\#FCF8ED\],
 html.dark .bg-\[\#FAF8F4\],
 html.dark .bg-\[\#F8F5EE\],
+html.dark .bg-\[\#FDE68A\],
+html.dark .bg-\[\#F2D59B\],
 html.dark .bg-amber-50,
 html.dark .bg-amber-100 {
   background-color: #211C12 !important;
@@ -157,7 +163,11 @@ html.dark .bg-amber-100 {
 html.dark .bg-\[\#F4FAF7\],
 html.dark .bg-\[\#EAF6F0\],
 html.dark .bg-\[\#F2FAF6\],
+html.dark .bg-\[\#F2F8F5\],
 html.dark .bg-\[\#F7FAF8\],
+html.dark .bg-\[\#E7F3EE\],
+html.dark .bg-\[\#EAF3EE\],
+html.dark .bg-\[\#EBF5F0\],
 html.dark .bg-emerald-50,
 html.dark .bg-emerald-100,
 html.dark .bg-green-50 {
@@ -165,6 +175,7 @@ html.dark .bg-green-50 {
 }
 
 html.dark .bg-\[\#FFF5F5\],
+html.dark .bg-\[\#FDF0ED\],
 html.dark .bg-rose-50,
 html.dark .bg-rose-100 {
   background-color: #29141A !important;
