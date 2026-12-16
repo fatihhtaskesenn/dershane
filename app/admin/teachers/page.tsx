@@ -14,6 +14,8 @@ import {
 } from "recharts";
 import {
   DEFAULT_ONE_ON_ONE_PRICE,
+  DEFAULT_TEACHER_MONTHLY_SALARY,
+  getTeacherMonthlySalary,
   useCampus,
   type TeacherRole,
   type WeekDay,
@@ -61,6 +63,9 @@ export default function AdminTeachersPage() {
   const [editTchPhone, setEditTchPhone] = useState("");
   const [editTchOneOnOnePrice, setEditTchOneOnOnePrice] = useState(
     String(DEFAULT_ONE_ON_ONE_PRICE)
+  );
+  const [editTchMonthlySalary, setEditTchMonthlySalary] = useState(
+    String(DEFAULT_TEACHER_MONTHLY_SALARY)
   );
 
   // Schedule Form
@@ -447,7 +452,11 @@ export default function AdminTeachersPage() {
                   {selectedTeacher.name} — Gün İçi Doluluk Oranı
                 </h2>
                 <p className="text-xs text-[#737B86]">
-                  {selectedTeacher.role} • {selectedTeacher.branch} • Birebir:{" "}
+                  {selectedTeacher.role} • {selectedTeacher.branch} • Aylık:{" "}
+                  <span className="font-semibold text-[#203B5C]">
+                    {getTeacherMonthlySalary(selectedTeacher).toLocaleString("tr-TR")} ₺
+                  </span>{" "}
+                  • Birebir:{" "}
                   <span className="font-semibold text-[#135D43]">
                     {(selectedTeacher.oneOnOnePrice ?? DEFAULT_ONE_ON_ONE_PRICE).toLocaleString("tr-TR")} ₺
                   </span>{" "}
@@ -472,6 +481,9 @@ export default function AdminTeachersPage() {
                       String(
                         selectedTeacher.oneOnOnePrice ?? DEFAULT_ONE_ON_ONE_PRICE
                       )
+                    );
+                    setEditTchMonthlySalary(
+                      String(getTeacherMonthlySalary(selectedTeacher))
                     );
                     setEditingTeacher((prev) => !prev);
                     setConfirmDeleteTeacher(false);
@@ -532,6 +544,10 @@ export default function AdminTeachersPage() {
                       0,
                       Number(editTchOneOnOnePrice) || 0
                     ),
+                    monthlySalary: Math.max(
+                      0,
+                      Number(editTchMonthlySalary) || 0
+                    ),
                   });
                   setEditingTeacher(false);
                 }}
@@ -559,7 +575,18 @@ export default function AdminTeachersPage() {
                     className="w-full font-semibold text-[#135D43] outline-none"
                   />
                 </div>
-                <div className="flex justify-end gap-2">
+                <div className="flex items-center gap-2 rounded border border-[#DCE4EE] bg-white px-2.5 py-1.5">
+                  <span className="shrink-0 text-[11px] font-semibold text-[#64748B]">Aylık (₺):</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editTchMonthlySalary}
+                    onChange={(e) => setEditTchMonthlySalary(e.target.value)}
+                    placeholder="Anlaşılan Aylık Ücret (₺)"
+                    className="w-full font-semibold text-[#203B5C] outline-none"
+                  />
+                </div>
+                <div className="flex justify-end gap-2 sm:col-span-3">
                   <button type="button" onClick={() => setEditingTeacher(false)} className="rounded border border-[#DCE4EE] bg-white px-3 py-1.5 font-semibold text-[#64748B]">Vazgeç</button>
                   <button type="submit" className="rounded bg-[#135D43] px-4 py-1.5 font-semibold text-white">Değişiklikleri Kaydet</button>
                 </div>

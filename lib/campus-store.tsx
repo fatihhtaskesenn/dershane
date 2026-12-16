@@ -146,6 +146,16 @@ export interface TeacherScheduleSlot {
 }
 
 export const DEFAULT_ONE_ON_ONE_PRICE = 1200;
+export const DEFAULT_TEACHER_MONTHLY_SALARY = 38000;
+
+export function getTeacherMonthlySalary(
+  t: Pick<TeacherAccount, "monthlySalary" | "role">
+): number {
+  if (typeof t.monthlySalary === "number") return t.monthlySalary;
+  if (t.role === "Etüt Nöbetçisi" || t.role === "Etüt Öğretmeni") return 30000;
+  if (t.role === "Rehberlik Hocası" || t.role === "Rehberlik Uzmanı" || t.role === "Akademik Danışman") return 34000;
+  return DEFAULT_TEACHER_MONTHLY_SALARY;
+}
 
 export function getStudentBaseAgreedFee(s: Pick<StudentAccount, "agreedFee" | "grade">): number {
   if (typeof s.agreedFee === "number") return s.agreedFee;
@@ -202,6 +212,8 @@ export interface TeacherAccount {
   unavailableSlots?: string[];
   /** Öğretmenin birebir ders ücreti (₺) */
   oneOnOnePrice?: number;
+  /** Öğretmen için anlaşılan aylık maaş / ödeme (₺) */
+  monthlySalary?: number;
 }
 
 export interface CampusAnnouncement {
@@ -1682,6 +1694,7 @@ interface CampusContextValue {
         | "email"
         | "phone"
         | "oneOnOnePrice"
+        | "monthlySalary"
       >
     >
   ) => void;

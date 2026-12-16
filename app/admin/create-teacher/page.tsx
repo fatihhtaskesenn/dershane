@@ -5,6 +5,8 @@ import Link from "next/link";
 import { GraduationCap, Plus } from "lucide-react";
 import {
   DEFAULT_ONE_ON_ONE_PRICE,
+  DEFAULT_TEACHER_MONTHLY_SALARY,
+  getTeacherMonthlySalary,
   useCampus,
   type TeacherRole,
 } from "@/lib/campus-store";
@@ -61,6 +63,9 @@ export default function AdminCreateTeacherPage() {
   const [tchOneOnOnePrice, setTchOneOnOnePrice] = useState(
     String(DEFAULT_ONE_ON_ONE_PRICE)
   );
+  const [tchMonthlySalary, setTchMonthlySalary] = useState(
+    String(DEFAULT_TEACHER_MONTHLY_SALARY)
+  );
 
   const handleCreateTeacher = (e: React.FormEvent) => {
     e.preventDefault();
@@ -77,6 +82,10 @@ export default function AdminCreateTeacherPage() {
       oneOnOnePrice: Math.max(
         0,
         Number(tchOneOnOnePrice) || DEFAULT_ONE_ON_ONE_PRICE
+      ),
+      monthlySalary: Math.max(
+        0,
+        Number(tchMonthlySalary) || DEFAULT_TEACHER_MONTHLY_SALARY
       ),
     });
     setTchName("");
@@ -181,9 +190,17 @@ export default function AdminCreateTeacherPage() {
           onChange={(e) => setTchOneOnOnePrice(e.target.value)}
           className="rounded-md border border-[#DCE4EE] bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-[#135D43]"
         />
+        <input
+          type="number"
+          min={0}
+          placeholder="Anlaşılan Aylık Ücret (₺)"
+          value={tchMonthlySalary}
+          onChange={(e) => setTchMonthlySalary(e.target.value)}
+          className="rounded-md border border-[#DCE4EE] bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-[#203B5C]"
+        />
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#135D43] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0E4A35] lg:col-span-4"
+          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#135D43] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0E4A35] lg:col-span-3"
         >
           <Plus className="h-4 w-4" />
           <span>Öğretmen Ekle</span>
@@ -203,6 +220,7 @@ export default function AdminCreateTeacherPage() {
                 <th className="py-2.5 pr-4">Rol &amp; Branş</th>
                 <th className="py-2.5 pr-4">Kullanıcı Adı / Şifre</th>
                 <th className="py-2.5 pr-4">Birebir Fiyatı</th>
+                <th className="py-2.5 pr-4">Aylık Ücret</th>
                 <th className="py-2.5 pr-4">Yoğunluk</th>
                 <th className="py-2.5 text-right">Durum</th>
               </tr>
@@ -227,6 +245,9 @@ export default function AdminCreateTeacherPage() {
                   </td>
                   <td className="py-2.5 pr-4 text-xs font-semibold text-[#135D43]">
                     {(t.oneOnOnePrice ?? DEFAULT_ONE_ON_ONE_PRICE).toLocaleString("tr-TR")} ₺
+                  </td>
+                  <td className="py-2.5 pr-4 text-xs font-semibold text-[#203B5C]">
+                    {getTeacherMonthlySalary(t).toLocaleString("tr-TR")} ₺
                   </td>
                   <td className="py-2.5 pr-4 text-xs text-[#737B86]">
                     {t.schedule.length} sınıf dersi • {t.oneOnOneSlots.length}{" "}

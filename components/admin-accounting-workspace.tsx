@@ -28,6 +28,7 @@ import {
   YAxis,
 } from "recharts";
 import {
+  getTeacherMonthlySalary,
   useCampus,
   type AccountingTransaction,
 } from "@/lib/campus-store";
@@ -85,6 +86,7 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
     classes,
     packages,
     updateStudent,
+    updateTeacher,
     addAccountingTx,
     toggleAccountingTxStatus,
     deleteAccountingTx,
@@ -100,6 +102,8 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>(
     teachers[0]?.id ?? ""
   );
+  const [editingSalary, setEditingSalary] = useState(false);
+  const [salaryInput, setSalaryInput] = useState("");
   const [rosterSearch, setRosterSearch] = useState("");
   const [classFilter, setClassFilter] = useState("ALL");
 
@@ -932,6 +936,7 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
               {filteredTeachers.map((t) => {
                 const isActive = selectedTeacher?.id === t.id;
                 const hrs = t.schedule.length + t.oneOnOneSlots.length;
+                const agreedMonthly = getTeacherMonthlySalary(t);
                 const paidSum = accountingTxs
                   .filter(
                     (tx) =>
@@ -941,6 +946,7 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                       tx.status === "Ödendi"
                   )
                   .reduce((s, tx) => s + tx.amount, 0);
+                const remainingMonthly = Math.max(0, agreedMonthly - paidSum);
 
                 return (
                   <button
@@ -948,6 +954,7 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                     type="button"
                     onClick={() => {
                       setSelectedTeacherId(t.id);
+                      setEditingSalary(false);
                       setTxTitle("");
                     }}
                     className={`flex w-full items-center justify-between gap-2 px-4 py-3 text-left text-xs transition ${
@@ -964,9 +971,22 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                         {t.branch} · {hrs} Saat/Hf
                       </p>
                     </div>
-                    <span className="shrink-0 rounded bg-white px-2 py-0.5 text-[10px] font-bold text-[#11284B] ring-1 ring-[#E2E8F0]">
-                      Ödenen: {formatCurrency(paidSum)}
-                    </span>
+                    <div className="flex shrink-0 flex-col items-end gap-0.5 text-[10px]">
+                      <span className="font-bold text-[#11284B]">
+                        Aylık: {formatCurrency(agreedMonthly)}
+                      </span>
+                      <span
+                        className={`font-semibold ${
+                          remainingMonthly === 0
+                            ? "text-[#135D43]"
+                            : "text-[#92400E]"
+                        }`}
+                      >
+                        {remainingMonthly === 0
+                          ? "Tamamlandı"
+                          : `Kalan: ${formatCurrency(remainingMonthly)}`}
+                      </span>
+                    </div>
                   </button>
                 );
               })}
@@ -974,10 +994,21 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
           </div>
 
           {/* RIGHT: Selected Teacher Payment History + Pay Form */}
-          {selectedTeacher && (
+          {selectedTeacher && (() => {
+            const agreedMonthly = getTeacherMonthlySalary(selectedTeacher);
+            const paidMonthly = selectedTeacherTxs
+              .filter((t) => t.status === "Ödendi")
+              .reduce((s, t) => s + t.amount, 0);
+            const remainingMonthly = Math.max(0, agreedMonthly - paidMonthly);
+            const salaryPct =
+              agreedMonthly > 0
+                ? Math.min(100, Math.round((paidMonthly / agreedMonthly) * 100))
+                : 0;
+
+            return (
             <div className="space-y-5 lg:col-span-7">
               <div className="rounded-2xl border border-[#DCE4EE] bg-white p-5 shadow-2xs">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-start justify-between gap-3">
                   <div>
                     <h2 className="font-editorial text-2xl font-semibold text-[#11284B]">
                       {selectedTeacher.name}
@@ -989,17 +1020,88 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                       Saat
                     </p>
                   </div>
-                  <div className="rounded-xl border border-[#E8C483] bg-[#FFFBEB] px-3.5 py-2 text-xs font-bold text-[#8A6508]">
-                    <p className="text-[10px] uppercase opacity-75">
-                      Toplam Ödenen
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSalaryInput(String(agreedMonthly));
+                      setEditingSalary((v) => !v);
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#DCE4EE] bg-[#FCFBF8] px-2.5 py-1.5 text-[11px] font-semibold text-[#203B5C] hover:border-[#B18A52]"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    <span>Aylık Ücreti Düzenle</span>
+                  </button>
+                </div>
+
+                {editingSalary && (
+                  <div className="mt-3 flex flex-wrap items-end gap-2 rounded-xl border border-[#DCE4EE] bg-[#FAF8F5] p-3 text-xs">
+                    <div className="min-w-[180px] flex-1">
+                      <label className="mb-1 block text-[11px] font-semibold text-[#64748B]">
+                        Anlaşılan Aylık Ücret (₺)
+                      </label>
+                      <input
+                        type="number"
+                        min={0}
+                        value={salaryInput}
+                        onChange={(e) => setSalaryInput(e.target.value)}
+                        className="w-full rounded-lg border border-[#DCE4EE] bg-white px-2.5 py-1.5 font-semibold text-[#11284B]"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateTeacher(selectedTeacher.id, {
+                          monthlySalary: Math.max(
+                            0,
+                            Number(salaryInput) || agreedMonthly
+                          ),
+                        });
+                        setEditingSalary(false);
+                      }}
+                      className="rounded-lg bg-[#135D43] px-3 py-1.5 font-semibold text-white hover:bg-[#0E4A35]"
+                    >
+                      Kaydet
+                    </button>
+                  </div>
+                )}
+
+                <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <div className="rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 py-2.5">
+                    <p className="text-[10px] font-semibold text-[#64748B] uppercase">
+                      Anlaşılan Aylık
                     </p>
-                    <p className="text-base">
-                      {formatCurrency(
-                        selectedTeacherTxs
-                          .filter((t) => t.status === "Ödendi")
-                          .reduce((s, t) => s + t.amount, 0)
-                      )}
+                    <p className="mt-0.5 text-base font-bold text-[#11284B]">
+                      {formatCurrency(agreedMonthly)}
                     </p>
+                  </div>
+                  <div className="rounded-xl border border-[#D5E6DD] bg-[#F4FAF7] px-3.5 py-2.5">
+                    <p className="text-[10px] font-semibold text-[#135D43] uppercase">
+                      Ödenen Toplam
+                    </p>
+                    <p className="mt-0.5 text-base font-bold text-[#135D43]">
+                      {formatCurrency(paidMonthly)}
+                    </p>
+                  </div>
+                  <div className="rounded-xl border border-[#F3E5C8] bg-[#FFFDF7] px-3.5 py-2.5">
+                    <p className="text-[10px] font-semibold text-[#92400E] uppercase">
+                      Kalan Aylık Bakiye
+                    </p>
+                    <p className="mt-0.5 text-base font-bold text-[#92400E]">
+                      {formatCurrency(remainingMonthly)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mt-3">
+                  <div className="mb-1 flex justify-between text-[10px] font-semibold text-[#64748B]">
+                    <span>Aylık Ödeme İlerlemesi</span>
+                    <span>%{salaryPct}</span>
+                  </div>
+                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#EEF2F6]">
+                    <div
+                      className="h-full rounded-full bg-[#B18A52] transition-all"
+                      style={{ width: `${salaryPct}%` }}
+                    />
                   </div>
                 </div>
               </div>
@@ -1145,7 +1247,8 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                 )}
               </div>
             </div>
-          )}
+            );
+          })()}
         </div>
       )}
 
