@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { CalendarPlus, Plus, Search, Trash2, UserPlus } from "lucide-react";
 import {
+  DEFAULT_ONE_ON_ONE_PRICE,
   isGuidanceRole,
   useCampus,
   type StudentAccount,
@@ -22,6 +23,7 @@ interface DraftOneOnOne {
   time: string;
   subject: string;
   note: string;
+  price: number;
 }
 
 function toSlugUsername(fullName: string) {
@@ -97,6 +99,7 @@ export default function AdminCreateStudentPage() {
         time: ooTime,
         subject: ooSubject.trim() || tch.branch,
         note: ooNote.trim() || "Kayıt paketi ile tanımlanan birebir",
+        price: Math.max(0, tch.oneOnOnePrice ?? DEFAULT_ONE_ON_ONE_PRICE),
       },
     ]);
     setOoNote("");
@@ -362,7 +365,7 @@ export default function AdminCreateStudentPage() {
             >
               {teachers.map((t) => (
                 <option key={t.id} value={t.id}>
-                  {t.name} ({t.branch})
+                  {t.name} ({t.branch}) — {(t.oneOnOnePrice ?? DEFAULT_ONE_ON_ONE_PRICE).toLocaleString("tr-TR")} ₺
                 </option>
               ))}
             </select>
@@ -413,35 +416,53 @@ export default function AdminCreateStudentPage() {
           </div>
 
           {draftOneOnOnes.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {draftOneOnOnes.map((oo) => (
-                <div
-                  key={oo.id}
-                  className="inline-flex items-center gap-2 rounded-md border border-[#DCE4EE] bg-white px-2.5 py-1.5 text-xs text-[#203B5C]"
-                >
-                  <span className="font-semibold text-[#135D43]">
-                    {oo.subject}
-                  </span>
-                  <span className="text-[#737B86]">•</span>
-                  <span>{oo.teacherName}</span>
-                  <span className="text-[#737B86]">•</span>
-                  <span className="font-mono text-[11px]">
-                    {oo.day} {oo.time}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDraftOneOnOnes((prev) =>
-                        prev.filter((item) => item.id !== oo.id)
-                      )
-                    }
-                    className="ml-1 text-[#9E2A2B] hover:opacity-75"
-                    title="Kaldır"
+            <div className="mt-3 space-y-2">
+              <div className="flex flex-wrap gap-2">
+                {draftOneOnOnes.map((oo) => (
+                  <div
+                    key={oo.id}
+                    className="inline-flex items-center gap-2 rounded-md border border-[#DCE4EE] bg-white px-2.5 py-1.5 text-xs text-[#203B5C]"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              ))}
+                    <span className="font-semibold text-[#135D43]">
+                      {oo.subject}
+                    </span>
+                    <span className="text-[#737B86]">•</span>
+                    <span>{oo.teacherName}</span>
+                    <span className="text-[#737B86]">•</span>
+                    <span className="font-mono text-[11px]">
+                      {oo.day} {oo.time}
+                    </span>
+                    <span className="rounded bg-[#F2FAF6] px-1.5 py-0.5 text-[10px] font-bold text-[#135D43]">
+                      +{oo.price.toLocaleString("tr-TR")} ₺
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setDraftOneOnOnes((prev) =>
+                          prev.filter((item) => item.id !== oo.id)
+                        )
+                      }
+                      className="ml-1 text-[#9E2A2B] hover:opacity-75"
+                      title="Kaldır"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <p className="text-[11px] font-semibold text-[#135D43]">
+                Birebir ek ücreti (+
+                {draftOneOnOnes
+                  .reduce((sum, item) => sum + item.price, 0)
+                  .toLocaleString("tr-TR")}{" "}
+                ₺) kayıt sırasında anlaşılan ücretin üzerine otomatik eklenecektir
+                (Toplam:{" "}
+                {(
+                  Math.max(0, Number(stuAgreedFee) || 72000) +
+                  draftOneOnOnes.reduce((sum, item) => sum + item.price, 0)
+                ).toLocaleString("tr-TR")}{" "}
+                ₺).
+              </p>
             </div>
           )}
         </div>

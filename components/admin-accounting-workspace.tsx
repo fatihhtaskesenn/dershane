@@ -490,7 +490,11 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                         oo.studentId === selectedStudent.id ||
                         oo.studentName === selectedStudent.name
                     )
-                    .map((oo) => ({ ...oo, teacherName: t.name }))
+                    .map((oo) => ({
+                      ...oo,
+                      teacherName: t.name,
+                      sessionPrice: oo.price ?? t.oneOnOnePrice ?? 1200,
+                    }))
                 );
 
                 return (
@@ -663,6 +667,9 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                                 <strong>{oo.subject}</strong> · {oo.teacherName}{" "}
                                 <span className="text-[#64748B]">
                                   ({oo.day} {oo.time.split(" - ")[0]})
+                                </span>{" "}
+                                <span className="font-semibold text-[#135D43]">
+                                  +{formatCurrency(oo.sessionPrice)}
                                 </span>
                               </p>
                             ))}

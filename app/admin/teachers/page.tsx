@@ -12,7 +12,12 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { useCampus, type TeacherRole, type WeekDay } from "@/lib/campus-store";
+import {
+  DEFAULT_ONE_ON_ONE_PRICE,
+  useCampus,
+  type TeacherRole,
+  type WeekDay,
+} from "@/lib/campus-store";
 import {
   ALL_PRESET_TIME_SLOTS,
   buildDailySlots,
@@ -54,6 +59,9 @@ export default function AdminTeachersPage() {
   const [editTchPass, setEditTchPass] = useState("");
   const [editTchEmail, setEditTchEmail] = useState("");
   const [editTchPhone, setEditTchPhone] = useState("");
+  const [editTchOneOnOnePrice, setEditTchOneOnOnePrice] = useState(
+    String(DEFAULT_ONE_ON_ONE_PRICE)
+  );
 
   // Schedule Form
   const [schDay, setSchDay] = useState<WeekDay>("Pazartesi");
@@ -439,7 +447,11 @@ export default function AdminTeachersPage() {
                   {selectedTeacher.name} — Gün İçi Doluluk Oranı
                 </h2>
                 <p className="text-xs text-[#737B86]">
-                  {selectedTeacher.role} • {selectedTeacher.branch} • Giriş:{" "}
+                  {selectedTeacher.role} • {selectedTeacher.branch} • Birebir:{" "}
+                  <span className="font-semibold text-[#135D43]">
+                    {(selectedTeacher.oneOnOnePrice ?? DEFAULT_ONE_ON_ONE_PRICE).toLocaleString("tr-TR")} ₺
+                  </span>{" "}
+                  • Giriş:{" "}
                   <span className="font-mono">
                     {selectedTeacher.username} / {selectedTeacher.password}
                   </span>
@@ -456,6 +468,11 @@ export default function AdminTeachersPage() {
                     setEditTchPass(selectedTeacher.password);
                     setEditTchEmail(selectedTeacher.email);
                     setEditTchPhone(selectedTeacher.phone);
+                    setEditTchOneOnOnePrice(
+                      String(
+                        selectedTeacher.oneOnOnePrice ?? DEFAULT_ONE_ON_ONE_PRICE
+                      )
+                    );
                     setEditingTeacher((prev) => !prev);
                     setConfirmDeleteTeacher(false);
                   }}
@@ -511,6 +528,10 @@ export default function AdminTeachersPage() {
                     password: editTchPass.trim(),
                     email: editTchEmail.trim(),
                     phone: editTchPhone.trim(),
+                    oneOnOnePrice: Math.max(
+                      0,
+                      Number(editTchOneOnOnePrice) || 0
+                    ),
                   });
                   setEditingTeacher(false);
                 }}
@@ -527,7 +548,18 @@ export default function AdminTeachersPage() {
                 <input type="text" required value={editTchPass} onChange={(e) => setEditTchPass(e.target.value)} placeholder="Şifre" className="rounded border border-[#DCE4EE] bg-white px-2.5 py-1.5" />
                 <input type="email" value={editTchEmail} onChange={(e) => setEditTchEmail(e.target.value)} placeholder="E-posta" className="rounded border border-[#DCE4EE] bg-white px-2.5 py-1.5" />
                 <input type="text" value={editTchPhone} onChange={(e) => setEditTchPhone(e.target.value)} placeholder="Telefon" className="rounded border border-[#DCE4EE] bg-white px-2.5 py-1.5" />
-                <div className="flex justify-end gap-2 sm:col-span-2">
+                <div className="flex items-center gap-2 rounded border border-[#DCE4EE] bg-white px-2.5 py-1.5">
+                  <span className="shrink-0 text-[11px] font-semibold text-[#64748B]">Birebir (₺):</span>
+                  <input
+                    type="number"
+                    min={0}
+                    value={editTchOneOnOnePrice}
+                    onChange={(e) => setEditTchOneOnOnePrice(e.target.value)}
+                    placeholder="Birebir Fiyatı (₺)"
+                    className="w-full font-semibold text-[#135D43] outline-none"
+                  />
+                </div>
+                <div className="flex justify-end gap-2">
                   <button type="button" onClick={() => setEditingTeacher(false)} className="rounded border border-[#DCE4EE] bg-white px-3 py-1.5 font-semibold text-[#64748B]">Vazgeç</button>
                   <button type="submit" className="rounded bg-[#135D43] px-4 py-1.5 font-semibold text-white">Değişiklikleri Kaydet</button>
                 </div>

@@ -145,6 +145,15 @@ export interface TeacherScheduleSlot {
   room: string;
 }
 
+export const DEFAULT_ONE_ON_ONE_PRICE = 1200;
+
+export function getStudentBaseAgreedFee(s: Pick<StudentAccount, "agreedFee" | "grade">): number {
+  if (typeof s.agreedFee === "number") return s.agreedFee;
+  if (s.grade === "Mezun (YKS)") return 78000;
+  if (s.grade === "11. Sınıf") return 64000;
+  return 72000;
+}
+
 export interface OneOnOneSlot {
   id: string;
   studentId: string;
@@ -153,6 +162,7 @@ export interface OneOnOneSlot {
   time: string;
   subject: string;
   note: string;
+  price?: number;
 }
 
 export type TeacherRole =
@@ -190,6 +200,8 @@ export interface TeacherAccount {
   oneOnOneSlots: OneOnOneSlot[];
   /** Kapalı / izinli saatler ("Pazartesi|08:00 - 08:40" biçiminde) */
   unavailableSlots?: string[];
+  /** Öğretmenin birebir ders ücreti (₺) */
+  oneOnOnePrice?: number;
 }
 
 export interface CampusAnnouncement {
@@ -1662,7 +1674,14 @@ interface CampusContextValue {
     patch: Partial<
       Pick<
         TeacherAccount,
-        "name" | "role" | "branch" | "username" | "password" | "email" | "phone"
+        | "name"
+        | "role"
+        | "branch"
+        | "username"
+        | "password"
+        | "email"
+        | "phone"
+        | "oneOnOnePrice"
       >
     >
   ) => void;
@@ -2579,6 +2598,10 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
       const uniq = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
       const ooId = `oo-${uniq}`;
       const ssId = `ss-${uniq}`;
+      const sessionPrice = Math.max(
+        0,
+        teacher.oneOnOnePrice ?? DEFAULT_ONE_ON_ONE_PRICE
+      );
 
       return {
         ...prev,
@@ -2596,6 +2619,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
                     time: trimmedTime,
                     subject: cleanSubject,
                     note,
+                    price: sessionPrice,
                   },
                 ],
               }
@@ -2605,6 +2629,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
           s.id === studentId && !alreadyOnStudent
             ? {
                 ...s,
+                agreedFee: getStudentBaseAgreedFee(s) + sessionPrice,
                 schedule: [
                   ...s.schedule,
                   {
@@ -2628,6 +2653,12 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
     persist((prev) => {
       const teacher = prev.teachers.find((t) => t.id === teacherId);
       const targetSlot = teacher?.oneOnOneSlots.find((o) => o.id === slotId);
+      const slotPrice = targetSlot
+        ? Math.max(
+            0,
+            targetSlot.price ?? teacher?.oneOnOnePrice ?? DEFAULT_ONE_ON_ONE_PRICE
+          )
+        : 0;
 
       return {
         ...prev,
@@ -2644,6 +2675,10 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
               s.id === targetSlot.studentId
                 ? {
                     ...s,
+                    agreedFee: Math.max(
+                      0,
+                      getStudentBaseAgreedFee(s) - slotPrice
+                    ),
                     schedule: s.schedule.filter(
                       (ss) =>
                         !(

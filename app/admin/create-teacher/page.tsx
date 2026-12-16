@@ -3,7 +3,11 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { GraduationCap, Plus } from "lucide-react";
-import { useCampus, type TeacherRole } from "@/lib/campus-store";
+import {
+  DEFAULT_ONE_ON_ONE_PRICE,
+  useCampus,
+  type TeacherRole,
+} from "@/lib/campus-store";
 
 const TEACHER_BRANCHES = [
   "Matematik & Geometri",
@@ -54,6 +58,9 @@ export default function AdminCreateTeacherPage() {
   const [tchPassword, setTchPassword] = useState("123456");
   const [tchEmail, setTchEmail] = useState("");
   const [tchPhone, setTchPhone] = useState("+90 532 000 00 00");
+  const [tchOneOnOnePrice, setTchOneOnOnePrice] = useState(
+    String(DEFAULT_ONE_ON_ONE_PRICE)
+  );
 
   const handleCreateTeacher = (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,6 +74,10 @@ export default function AdminCreateTeacherPage() {
       email:
         tchEmail.trim() || `${tchUsername.trim().toLowerCase()}@dershane.edu.tr`,
       phone: tchPhone.trim(),
+      oneOnOnePrice: Math.max(
+        0,
+        Number(tchOneOnOnePrice) || DEFAULT_ONE_ON_ONE_PRICE
+      ),
     });
     setTchName("");
     setTchUsername("");
@@ -162,9 +173,17 @@ export default function AdminCreateTeacherPage() {
           onChange={(e) => setTchEmail(e.target.value)}
           className="rounded-md border border-[#DCE4EE] bg-[#F8FAFC] px-3 py-2.5 text-xs"
         />
+        <input
+          type="number"
+          min={0}
+          placeholder="Birebir Fiyatı (₺)"
+          value={tchOneOnOnePrice}
+          onChange={(e) => setTchOneOnOnePrice(e.target.value)}
+          className="rounded-md border border-[#DCE4EE] bg-[#F8FAFC] px-3 py-2.5 text-xs font-semibold text-[#135D43]"
+        />
         <button
           type="submit"
-          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#135D43] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0E4A35]"
+          className="inline-flex items-center justify-center gap-1.5 rounded-md bg-[#135D43] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#0E4A35] lg:col-span-4"
         >
           <Plus className="h-4 w-4" />
           <span>Öğretmen Ekle</span>
@@ -183,6 +202,7 @@ export default function AdminCreateTeacherPage() {
                 <th className="py-2.5 pr-4">Öğretmen</th>
                 <th className="py-2.5 pr-4">Rol &amp; Branş</th>
                 <th className="py-2.5 pr-4">Kullanıcı Adı / Şifre</th>
+                <th className="py-2.5 pr-4">Birebir Fiyatı</th>
                 <th className="py-2.5 pr-4">Yoğunluk</th>
                 <th className="py-2.5 text-right">Durum</th>
               </tr>
@@ -204,6 +224,9 @@ export default function AdminCreateTeacherPage() {
                     <span className="rounded bg-[#F2EDE3] px-1.5 py-0.5 font-semibold text-[#9A743E]">
                       {t.password}
                     </span>
+                  </td>
+                  <td className="py-2.5 pr-4 text-xs font-semibold text-[#135D43]">
+                    {(t.oneOnOnePrice ?? DEFAULT_ONE_ON_ONE_PRICE).toLocaleString("tr-TR")} ₺
                   </td>
                   <td className="py-2.5 pr-4 text-xs text-[#737B86]">
                     {t.schedule.length} sınıf dersi • {t.oneOnOneSlots.length}{" "}
