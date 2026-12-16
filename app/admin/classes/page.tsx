@@ -754,6 +754,7 @@ export default function AdminClassesPage() {
                       <th className="px-4 py-2.5">Danışman Öğretmen</th>
                       <th className="px-4 py-2.5">Son TYT Neti</th>
                       <th className="px-4 py-2.5">Hedef</th>
+                      <th className="px-4 py-2.5 text-right">Sınıf İşlemi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F1F5F9]">
@@ -779,6 +780,36 @@ export default function AdminClassesPage() {
                           </td>
                           <td className="px-4 py-2.5 text-[#4B5563]">
                             {stu.target}
+                          </td>
+                          <td className="px-4 py-2.5 text-right">
+                            <div className="inline-flex items-center justify-end gap-1.5">
+                              <select
+                                value=""
+                                onChange={(e) => {
+                                  if (!e.target.value) return;
+                                  assignStudentToClass(stu.id, e.target.value);
+                                }}
+                                className="rounded-md border border-[#DCE4EE] bg-[#F8FAFC] px-2 py-1 text-[11px] font-medium text-[#11284B] focus:border-[#11284B] focus:outline-none"
+                              >
+                                <option value="">Başka sınıfa geçir...</option>
+                                {classes
+                                  .filter((c) => c.id !== selectedClass.id)
+                                  .map((c) => (
+                                    <option key={c.id} value={c.id}>
+                                      → {c.name}
+                                    </option>
+                                  ))}
+                              </select>
+                              <button
+                                type="button"
+                                onClick={() => assignStudentToClass(stu.id, "")}
+                                title="Sınıftan Çıkar"
+                                className="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100"
+                              >
+                                <X className="h-3 w-3" />
+                                <span>Çıkar</span>
+                              </button>
+                            </div>
                           </td>
                         </tr>
                       );

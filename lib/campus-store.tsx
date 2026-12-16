@@ -3063,6 +3063,14 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
     classId
   ) => {
     persist((prev) => {
+      if (!classId) {
+        return {
+          ...prev,
+          students: prev.students.map((s) =>
+            s.id === studentId ? { ...s, classId: "", className: "Sınıfsız" } : s
+          ),
+        };
+      }
       const targetClass = prev.classes.find((c) => c.id === classId);
       if (!targetClass) return prev;
       return {
