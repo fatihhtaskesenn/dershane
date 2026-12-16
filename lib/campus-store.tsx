@@ -2576,8 +2576,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         return prev;
       }
 
-      const ooId = `oo-${Date.now()}`;
-      const ssId = `ss-${Date.now() + 1}`;
+      const uniq = `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+      const ooId = `oo-${uniq}`;
+      const ssId = `ss-${uniq}`;
 
       return {
         ...prev,

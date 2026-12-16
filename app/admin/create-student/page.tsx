@@ -2,8 +2,27 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { Plus, Search, UserPlus } from "lucide-react";
-import { isGuidanceRole, useCampus, type StudentAccount } from "@/lib/campus-store";
+import { CalendarPlus, Plus, Search, Trash2, UserPlus } from "lucide-react";
+import {
+  isGuidanceRole,
+  useCampus,
+  type StudentAccount,
+  type WeekDay,
+} from "@/lib/campus-store";
+import {
+  ALL_PRESET_TIME_SLOTS,
+  TIMETABLE_DAYS,
+} from "@/components/WeeklyTimetable";
+
+interface DraftOneOnOne {
+  id: string;
+  teacherId: string;
+  teacherName: string;
+  day: WeekDay;
+  time: string;
+  subject: string;
+  note: string;
+}
 
 function toSlugUsername(fullName: string) {
   return fullName
@@ -21,7 +40,7 @@ function toSlugUsername(fullName: string) {
 }
 
 export default function AdminCreateStudentPage() {
-  const { students, teachers, classes, packages, addStudent } = useCampus();
+  const { students, teachers, classes, packages, addStudent, createOneOnOneSession } = useCampus();
 
   const [stuSearch, setStuSearch] = useState("");
   const [stuName, setStuName] = useState("");
@@ -50,6 +69,39 @@ export default function AdminCreateStudentPage() {
     guidanceTeachers[0]?.id ?? ""
   );
 
+  // Paket yanına başlangıç birebirleri ekleme
+  const [ooTeacherId, setOoTeacherId] = useState(
+    branchTeachers[0]?.id ?? teachers[0]?.id ?? ""
+  );
+  const [ooDay, setOoDay] = useState<WeekDay>("Salı");
+  const [ooTime, setOoTime] = useState(
+    ALL_PRESET_TIME_SLOTS[5] ?? "15:20 - 16:00"
+  );
+  const [ooSubject, setOoSubject] = useState(
+    branchTeachers[0]?.branch ?? teachers[0]?.branch ?? "Matematik"
+  );
+  const [ooNote, setOoNote] = useState("");
+  const [draftOneOnOnes, setDraftOneOnOnes] = useState<DraftOneOnOne[]>([]);
+  const [createFeedback, setCreateFeedback] = useState("");
+
+  const handleAddDraftOneOnOne = () => {
+    const tch = teachers.find((t) => t.id === ooTeacherId) ?? teachers[0];
+    if (!tch) return;
+    setDraftOneOnOnes((prev) => [
+      ...prev,
+      {
+        id: `draft-oo-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        teacherId: tch.id,
+        teacherName: tch.name,
+        day: ooDay,
+        time: ooTime,
+        subject: ooSubject.trim() || tch.branch,
+        note: ooNote.trim() || "Kayıt paketi ile tanımlanan birebir",
+      },
+    ]);
+    setOoNote("");
+  };
+
   const filteredStudents = students.filter(
     (s) =>
       s.name.toLowerCase().includes(stuSearch.toLowerCase()) ||
@@ -68,7 +120,7 @@ export default function AdminCreateStudentPage() {
       branchTeachers.find((t) => t.id === stuBranchTeacherId) ??
       branchTeachers[0];
     const cls = classes.find((c) => c.id === stuClassId) ?? classes[0];
-    addStudent({
+    const newStudentId = addStudent({
       name: stuName.trim(),
       studentNo: stuNo.trim(),
       username: stuUsername.trim().toLowerCase(),
@@ -89,11 +141,27 @@ export default function AdminCreateStudentPage() {
       attendance: 100,
       status: "Aktif",
     });
+    draftOneOnOnes.forEach((oo) => {
+      createOneOnOneSession(
+        oo.teacherId,
+        newStudentId,
+        oo.day,
+        oo.time,
+        oo.subject,
+        oo.note
+      );
+    });
+    setCreateFeedback(
+      draftOneOnOnes.length > 0
+        ? `${stuName.trim()} kaydı ve ${draftOneOnOnes.length} birebir dersi oluşturuldu.`
+        : `${stuName.trim()} öğrenci kaydı oluşturuldu.`
+    );
     setStuName("");
     setStuUsername("");
     setStuUsernameEdited(false);
     setStuParent("");
     setStuTarget("");
+    setDraftOneOnOnes([]);
   };
 
   return (
@@ -266,6 +334,123 @@ export default function AdminCreateStudentPage() {
           <Plus className="h-4 w-4 text-[#E8C483]" />
           <span>Öğrenci Ekle</span>
         </button>
+
+        {/* Paket Yanına Birebir Ders Ekleme */}
+        <div className="sm:col-span-2 lg:col-span-5 mt-2 rounded-lg border border-[#E5E9F0] bg-[#FAF9F5] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <CalendarPlus className="h-4 w-4 text-[#135D43]" />
+              <span className="text-xs font-semibold text-[#203B5C]">
+                Paket Yanına Birebir Ders Ekle (Opsiyonel)
+              </span>
+            </div>
+            <span className="text-[11px] text-[#737B86]">
+              Eklenen birebirler öğrencinin ve öğretmenin programına otomatik işlenir.
+            </span>
+          </div>
+
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-6">
+            <select
+              value={ooTeacherId}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                setOoTeacherId(nextId);
+                const found = teachers.find((t) => t.id === nextId);
+                if (found) setOoSubject(found.branch);
+              }}
+              className="rounded-md border border-[#DCE4EE] bg-white px-2.5 py-2 text-xs"
+            >
+              {teachers.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name} ({t.branch})
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={ooSubject}
+              onChange={(e) => setOoSubject(e.target.value)}
+              placeholder="Ders / Konu"
+              className="rounded-md border border-[#DCE4EE] bg-white px-2.5 py-2 text-xs"
+            />
+            <select
+              value={ooDay}
+              onChange={(e) => setOoDay(e.target.value as WeekDay)}
+              className="rounded-md border border-[#DCE4EE] bg-white px-2.5 py-2 text-xs"
+            >
+              {TIMETABLE_DAYS.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+            <select
+              value={ooTime}
+              onChange={(e) => setOoTime(e.target.value)}
+              className="rounded-md border border-[#DCE4EE] bg-white px-2.5 py-2 text-xs"
+            >
+              {ALL_PRESET_TIME_SLOTS.map((slot) => (
+                <option key={slot} value={slot}>
+                  {slot}
+                </option>
+              ))}
+            </select>
+            <input
+              type="text"
+              value={ooNote}
+              onChange={(e) => setOoNote(e.target.value)}
+              placeholder="Not (opsiyonel)"
+              className="rounded-md border border-[#DCE4EE] bg-white px-2.5 py-2 text-xs"
+            />
+            <button
+              type="button"
+              onClick={handleAddDraftOneOnOne}
+              className="inline-flex items-center justify-center gap-1 rounded-md border border-[#135D43] bg-[#F2FAF6] px-3 py-2 text-xs font-semibold text-[#135D43] hover:bg-[#E4F4EC]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>Birebir Ekle</span>
+            </button>
+          </div>
+
+          {draftOneOnOnes.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {draftOneOnOnes.map((oo) => (
+                <div
+                  key={oo.id}
+                  className="inline-flex items-center gap-2 rounded-md border border-[#DCE4EE] bg-white px-2.5 py-1.5 text-xs text-[#203B5C]"
+                >
+                  <span className="font-semibold text-[#135D43]">
+                    {oo.subject}
+                  </span>
+                  <span className="text-[#737B86]">•</span>
+                  <span>{oo.teacherName}</span>
+                  <span className="text-[#737B86]">•</span>
+                  <span className="font-mono text-[11px]">
+                    {oo.day} {oo.time}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setDraftOneOnOnes((prev) =>
+                        prev.filter((item) => item.id !== oo.id)
+                      )
+                    }
+                    className="ml-1 text-[#9E2A2B] hover:opacity-75"
+                    title="Kaldır"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {createFeedback && (
+          <p className="sm:col-span-2 lg:col-span-5 text-xs font-semibold text-[#135D43]">
+            {createFeedback}
+          </p>
+        )}
       </form>
 
       {/* Searchable List */}
