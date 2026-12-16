@@ -65,7 +65,8 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b border-white/15 bg-gradient-to-r from-[#0D2558] via-[#163B82] to-[#1D4E9E] backdrop-blur-md">
+    <>
+      <header className="sticky top-0 z-50 w-full border-b border-white/15 bg-gradient-to-r from-[#0D2558] via-[#163B82] to-[#1D4E9E] backdrop-blur-md">
       <div className="h-[2px] w-full bg-gradient-to-r from-[#D4AF7A]/40 via-[#E8C483] to-[#D4AF7A]/40" />
       <div className="flex h-20 w-full items-center justify-between gap-2 px-4 sm:h-24 sm:px-8 lg:h-28 lg:px-14">
         {/* Far Left: White DERSHANE Logo on Navy */}
@@ -203,6 +204,7 @@ export function Navbar() {
           </nav>
         </div>
       )}
+      </header>
 
       {/* Mobile App-Style Bottom Bar for Public Site (Max 5 buttons) */}
       <nav
@@ -248,6 +250,6 @@ export function Navbar() {
           })}
         </div>
       </nav>
-    </header>
+    </>
   );
 }
