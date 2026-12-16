@@ -72,6 +72,7 @@ interface PanelSidebarProps {
   userName: string;
   userMeta: string;
   items: SidebarNavItem[];
+  mobileDockItems?: SidebarNavItem[];
   modeSwitcher?: PanelModeOption[];
   logoutHref?: string;
   children: React.ReactNode;
@@ -82,6 +83,7 @@ export function PanelSidebar({
   userName,
   userMeta,
   items,
+  mobileDockItems,
   modeSwitcher,
   logoutHref = "/login",
   children,
@@ -296,6 +298,7 @@ export function PanelSidebar({
           <span className="text-xs font-semibold tracking-wider text-[#B18A52] uppercase">
             {portalName}
           </span>
+          <ThemeToggleButton compact />
         </header>
 
         {/* Exam Countdown Bar (MSÜ / TYT / AYT) + Today's Date (Fixed at top of page, scrolls naturally) */}
@@ -408,8 +411,64 @@ export function PanelSidebar({
           </div>
         )}
 
-        <main className="flex-1 p-3 sm:p-6 lg:p-10 print:p-0">{children}</main>
+        <main className="min-w-0 flex-1 p-3 pb-24 sm:p-6 sm:pb-24 lg:p-10 lg:pb-10 print:p-0">
+          {children}
+        </main>
       </div>
+
+      {/* Mobile App-Style Bottom Navigation Bar (Max 5 buttons: 4 essential + Menü) */}
+      <nav
+        aria-label="Mobil Alt Menü"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E9EBEE] bg-[#FFFFFF]/95 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(17,40,75,0.06)] backdrop-blur-md lg:hidden print:hidden"
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
+          {(mobileDockItems ?? items).slice(0, 4).map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              pathname === item.href ||
+              (item.href !== "/admin/accounting" &&
+                pathname.startsWith(item.href + "/"));
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className={cn(
+                  "flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center transition",
+                  isActive
+                    ? "bg-[#EAF6F0] text-[#135D43]"
+                    : "text-[#64748B] hover:text-[#203B5C]"
+                )}
+              >
+                <Icon
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    isActive ? "text-[#135D43]" : "text-[#64748B]"
+                  )}
+                />
+                <span className="w-full truncate text-[10px] font-semibold leading-tight">
+                  {item.label}
+                </span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMobileOpen(true)}
+            className={cn(
+              "flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center transition",
+              mobileOpen
+                ? "bg-[#203B5C] text-white"
+                : "text-[#64748B] hover:text-[#203B5C]"
+            )}
+          >
+            <Menu className="h-4 w-4 shrink-0" />
+            <span className="w-full truncate text-[10px] font-semibold leading-tight">
+              Menü
+            </span>
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }

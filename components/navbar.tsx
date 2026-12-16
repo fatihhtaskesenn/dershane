@@ -4,7 +4,15 @@ import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { GraduationCap, Menu, X } from "lucide-react";
+import {
+  Award,
+  BookOpen,
+  GraduationCap,
+  Home,
+  Menu,
+  Phone,
+  X,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ThemeToggleButton } from "@/components/theme-provider";
 
@@ -195,6 +203,51 @@ export function Navbar() {
           </nav>
         </div>
       )}
+
+      {/* Mobile App-Style Bottom Bar for Public Site (Max 5 buttons) */}
+      <nav
+        aria-label="Mobil Alt Gezinti"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-[#E9EBEE] bg-[#FFFFFF]/95 px-1.5 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] shadow-[0_-4px_20px_rgba(13,37,88,0.08)] backdrop-blur-md md:hidden"
+      >
+        <div className="mx-auto grid max-w-lg grid-cols-5 gap-1">
+          {[
+            { label: "Ana Sayfa", href: "/", icon: Home },
+            { label: "Paketler", href: "/programlar", icon: BookOpen },
+            { label: "Başarılar", href: "/basarilar", icon: Award },
+            { label: "İletişim", href: "/iletisim", icon: Phone },
+            { label: "Giriş", href: "/login", icon: GraduationCap },
+          ].map((item) => {
+            const Icon = item.icon;
+            const isActive =
+              item.href === "/"
+                ? pathname === "/"
+                : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                onClick={() => setMobileOpen(false)}
+                className={cn(
+                  "flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1.5 text-center transition",
+                  isActive
+                    ? "bg-[#EAF6F0] text-[#135D43]"
+                    : "text-[#64748B] hover:text-[#203B5C]"
+                )}
+              >
+                <Icon
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    isActive ? "text-[#135D43]" : "text-[#64748B]"
+                  )}
+                />
+                <span className="w-full truncate text-[10px] font-semibold leading-tight">
+                  {item.label}
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </nav>
     </header>
   );
 }

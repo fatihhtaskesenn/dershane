@@ -156,6 +156,37 @@ export default function AdminLayout({
       userName="Ahmet Hakan Demir"
       userMeta="Kurum Müdürü • Süper Yönetici"
       items={isAccounting ? ACCOUNTING_NAV : ADMIN_NAV}
+      mobileDockItems={
+        isAccounting
+          ? [
+              { label: "Özet", href: "/admin/accounting", icon: Wallet },
+              {
+                label: "Ödeme Al",
+                href: "/admin/accounting/receivables",
+                icon: CreditCard,
+              },
+              {
+                label: "Öğretmen",
+                href: "/admin/accounting/salaries",
+                icon: Banknote,
+              },
+              {
+                label: "Personel",
+                href: "/admin/accounting/staff",
+                icon: Users,
+              },
+            ]
+          : [
+              { label: "Özet", href: "/admin/dashboard", icon: LayoutDashboard },
+              { label: "Sınıflar", href: "/admin/classes", icon: Layers },
+              { label: "Öğrenciler", href: "/admin/students", icon: Users },
+              {
+                label: "Program",
+                href: "/admin/schedule-builder",
+                icon: CalendarDays,
+              },
+            ]
+      }
       modeSwitcher={[
         {
           label: "Muhasebe & Finans",

@@ -24,7 +24,7 @@ export function SiteChrome({ children }: { children: React.ReactNode }) {
           <SmoothScroll>
             <div className="flex min-h-screen flex-col bg-[#FCFBF8] text-[#17241F]">
               <Navbar />
-              <main className="flex-1">{children}</main>
+              <main className="flex-1 pb-20 md:pb-0">{children}</main>
               <Footer />
             </div>
           </SmoothScroll>
