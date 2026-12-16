@@ -133,7 +133,7 @@ export function PanelSidebar({
 
         {/* Top Mode Switcher (Admin: Muhasebe / Kampüs) */}
         {modeSwitcher && modeSwitcher.length > 0 && (
-          <div className="mt-2.5 space-y-1">
+          <div className="mt-3 space-y-2">
             {modeSwitcher.map((mode) => {
               const MIcon = mode.icon;
               const isGold = mode.variant === "gold";
@@ -143,32 +143,45 @@ export function PanelSidebar({
                   href={mode.href}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    "flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-xs font-bold transition-all",
+                    "group flex w-full items-center justify-between rounded-xl border px-3 py-2.5 text-[13px] font-bold transition-all",
                     mode.active
                       ? isGold
-                        ? "border-[#135D43] bg-[#135D43] text-white shadow-sm"
-                        : "border-[#203B5C] bg-[#203B5C] text-white shadow-sm"
+                        ? "border-[#0E4D3A] bg-gradient-to-r from-[#0E4D3A] via-[#135D43] to-[#1A7455] text-white shadow-md"
+                        : "border-[#0D2558] bg-gradient-to-r from-[#0D2558] via-[#17397A] to-[#203B5C] text-white shadow-md"
                       : isGold
-                      ? "border-[#E8C483] bg-[#FFFBEB] text-[#8A6508] hover:border-[#B18A52] hover:bg-[#FEF3C7]"
-                      : "border-[#DCE4EE] bg-[#F8FAFC] text-[#203B5C] hover:border-[#203B5C]/40 hover:bg-[#EEF3F9]"
+                      ? "border-[#D9A74A] bg-gradient-to-r from-[#FFFBEB] via-[#FEF3C7]/75 to-[#FFF8E1] text-[#78530A] shadow-2xs hover:border-[#B18A52] hover:shadow-sm"
+                      : "border-[#93B0D8] bg-gradient-to-r from-[#F0F4FA] to-[#E6EEF8] text-[#11284B] shadow-2xs hover:border-[#203B5C] hover:shadow-sm"
                   )}
                 >
-                  <span className="flex items-center gap-2">
-                    <MIcon
+                  <span className="flex items-center gap-2.5">
+                    <span
                       className={cn(
-                        "h-3.5 w-3.5",
+                        "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors",
                         mode.active
-                          ? "text-[#E8C483]"
+                          ? "bg-white/15 text-[#E8C483]"
                           : isGold
-                          ? "text-[#B18A52]"
-                          : "text-[#203B5C]"
+                          ? "bg-[#FDE68A]/80 text-[#8A6508]"
+                          : "bg-white text-[#11284B] shadow-2xs"
                       )}
-                    />
+                    >
+                      <MIcon className="h-4 w-4" />
+                    </span>
                     <span>{mode.label}</span>
                   </span>
-                  {mode.active && (
-                    <span className="rounded bg-white/15 px-1.5 py-0.5 text-[9px] uppercase tracking-wider text-[#E8C483]">
+                  {mode.active ? (
+                    <span className="rounded-md bg-white/20 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#E8C483]">
                       Aktif
+                    </span>
+                  ) : (
+                    <span
+                      className={cn(
+                        "rounded-md px-2 py-0.5 text-[10px] font-bold transition-transform group-hover:translate-x-0.5",
+                        isGold
+                          ? "bg-white/80 text-[#8A6508]"
+                          : "bg-white/80 text-[#11284B]"
+                      )}
+                    >
+                      Geç →
                     </span>
                   )}
                 </Link>
@@ -202,15 +215,15 @@ export function PanelSidebar({
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors duration-150",
+                    "flex items-center gap-3 rounded-lg px-3.5 py-2 text-[13.5px] font-medium transition-colors duration-150",
                     isActive
-                      ? "bg-[#203B5C] text-white"
+                      ? "bg-[#203B5C] text-white shadow-2xs"
                       : "text-[#737B86] hover:bg-[#F8F7F3] hover:text-[#203B5C]"
                   )}
                 >
                   <Icon
                     className={cn(
-                      "h-3.5 w-3.5",
+                      "h-4 w-4 shrink-0",
                       isActive ? "text-[#B18A52]" : "text-[#737B86]"
                     )}
                   />
@@ -223,19 +236,19 @@ export function PanelSidebar({
       </div>
 
       {/* Bottom Actions */}
-      <div className="mt-2 space-y-0.5 border-t border-[#E9EBEE] pt-2.5">
+      <div className="mt-2 space-y-1 border-t border-[#E9EBEE] pt-2.5">
         <Link
           href="/"
-          className="flex items-center gap-2.5 rounded-md px-3 py-1.5 text-[13px] font-medium text-[#737B86] transition-colors hover:bg-[#F8F7F3] hover:text-[#203B5C]"
+          className="flex items-center gap-3 rounded-lg px-3.5 py-2 text-[13.5px] font-medium text-[#737B86] transition-colors hover:bg-[#F8F7F3] hover:text-[#203B5C]"
         >
-          <ArrowLeft className="h-3.5 w-3.5" />
+          <ArrowLeft className="h-4 w-4" />
           <span>Kurumsal Siteye Dön</span>
         </Link>
         <Link
           href={logoutHref}
-          className="flex items-center gap-2.5 rounded-md px-3 py-1.5 text-[13px] font-medium text-[#737B86] transition-colors hover:bg-rose-50 hover:text-rose-700"
+          className="flex items-center gap-3 rounded-lg px-3.5 py-2 text-[13.5px] font-medium text-[#737B86] transition-colors hover:bg-rose-50 hover:text-rose-700"
         >
-          <LogOut className="h-3.5 w-3.5" />
+          <LogOut className="h-4 w-4" />
           <span>Çıkış Yap</span>
         </Link>
       </div>
