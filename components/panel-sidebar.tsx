@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ThemeToggleButton } from "@/components/theme-provider";
 
 const EXAM_COUNTDOWNS = [
   {
@@ -237,6 +238,9 @@ export function PanelSidebar({
 
       {/* Bottom Actions */}
       <div className="mt-2 space-y-1 border-t border-[#E9EBEE] pt-2.5">
+        <div className="px-1 pb-1">
+          <ThemeToggleButton className="w-full justify-center" />
+        </div>
         <Link
           href="/"
           className="flex items-center gap-3 rounded-lg px-3.5 py-2 text-[13.5px] font-medium text-[#737B86] transition-colors hover:bg-[#F8F7F3] hover:text-[#203B5C]"
@@ -338,6 +342,7 @@ export function PanelSidebar({
                     </div>
                   );
                 })}
+                <ThemeToggleButton compact />
               </div>
             </div>
           </div>

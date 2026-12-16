@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -1993,31 +1994,208 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
 
             <div
               className={`rounded-2xl border border-[#DCE4EE] bg-white p-5 shadow-2xs ${
-                view === "expenses" || view === "bills" || view === "materials"
+                view === "expenses" ||
+                view === "bills" ||
+                view === "materials" ||
+                view === "overview"
                   ? "lg:col-span-7"
                   : "lg:col-span-12"
               }`}
             >
-              <div className="mb-4 border-b border-[#E9EBEE] pb-3">
-                <h2 className="font-editorial text-xl font-semibold text-[#11284B]">
-                  Kategori Bazlı Gelir &amp; Gider Dağılımı
-                </h2>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-[#E9EBEE] pb-3">
+                <div>
+                  <h2 className="font-editorial text-xl font-semibold text-[#11284B]">
+                    Kategori Bazlı Gelir &amp; Gider Dağılımı
+                  </h2>
+                  <p className="text-[11px] text-[#64748B]">
+                    Ödenen kalemlerin kategorilere göre karşılaştırması
+                  </p>
+                </div>
+                <div className="flex items-center gap-3 text-[11px] font-semibold">
+                  <span className="inline-flex items-center gap-1.5 text-[#135D43]">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-[#135D43]" />
+                    Gelir
+                  </span>
+                  <span className="inline-flex items-center gap-1.5 text-rose-600">
+                    <span className="h-2.5 w-2.5 rounded-sm bg-[#E11D48]" />
+                    Gider
+                  </span>
+                </div>
               </div>
-              <div className="h-[250px] w-full">
+              <div className="h-[260px] w-full">
                 <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={categoryChartData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: "#475569" }} />
-                    <YAxis tick={{ fontSize: 11, fill: "#475569" }} />
+                  <BarChart data={categoryChartData} barGap={6}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                    <XAxis
+                      dataKey="name"
+                      axisLine={false}
+                      tickLine={false}
+                      tick={{ fontSize: 11, fill: "#475569" }}
+                    />
+                    <YAxis
+                      axisLine={false}
+                      tickLine={false}
+                      tickFormatter={(v) =>
+                        Number(v) >= 1000
+                          ? `${Math.round(Number(v) / 1000)}k ₺`
+                          : `${v} ₺`
+                      }
+                      tick={{ fontSize: 11, fill: "#475569" }}
+                    />
                     <Tooltip
+                      cursor={{ fill: "rgba(17, 40, 75, 0.04)" }}
                       formatter={(value) => formatCurrency(Number(value ?? 0))}
                     />
-                    <Bar dataKey="Gelir" fill="#135D43" radius={[4, 4, 0, 0]} />
-                    <Bar dataKey="Gider" fill="#E11D48" radius={[4, 4, 0, 0]} />
+                    <Bar
+                      dataKey="Gelir"
+                      fill="#135D43"
+                      maxBarSize={38}
+                      radius={[6, 6, 0, 0]}
+                    />
+                    <Bar
+                      dataKey="Gider"
+                      fill="#E11D48"
+                      maxBarSize={38}
+                      radius={[6, 6, 0, 0]}
+                    />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
             </div>
+
+            {view === "overview" && (() => {
+              const totalAgreedTuition = students.reduce(
+                (sum, s) =>
+                  sum +
+                  (s.agreedFee ??
+                    (s.grade === "Mezun (YKS)"
+                      ? 78000
+                      : s.grade === "11. Sınıf"
+                      ? 64000
+                      : 72000)),
+                0
+              );
+              const collectedTuition = accountingTxs
+                .filter(
+                  (t) =>
+                    t.type === "Gelir" &&
+                    t.category === "Kayıt / Taksit" &&
+                    t.status === "Ödendi"
+                )
+                .reduce((s, t) => s + t.amount, 0);
+              const tuitionPct =
+                totalAgreedTuition > 0
+                  ? Math.min(
+                      100,
+                      Math.round((collectedTuition / totalAgreedTuition) * 100)
+                    )
+                  : 0;
+
+              const totalMonthlyPayroll =
+                teachers.reduce((s, t) => s + getTeacherMonthlySalary(t), 0) +
+                staffMembers.reduce((s, st) => s + st.monthlySalary, 0);
+              const paidPayroll = accountingTxs
+                .filter(
+                  (t) =>
+                    t.type === "Gider" &&
+                    t.category === "Personel Maaşı" &&
+                    t.status === "Ödendi"
+                )
+                .reduce((s, t) => s + t.amount, 0);
+              const payrollPct =
+                totalMonthlyPayroll > 0
+                  ? Math.min(
+                      100,
+                      Math.round((paidPayroll / totalMonthlyPayroll) * 100)
+                    )
+                  : 0;
+
+              return (
+                <div className="flex flex-col justify-between space-y-4 rounded-2xl border border-[#DCE4EE] bg-white p-5 shadow-2xs lg:col-span-5">
+                  <div className="border-b border-[#E9EBEE] pb-3">
+                    <h2 className="font-editorial text-xl font-semibold text-[#11284B]">
+                      Tahsilat &amp; Kadro Özeti
+                    </h2>
+                    <p className="text-[11px] text-[#64748B]">
+                      Sözleşme tahsilatı ve aylık personel maaş durumu
+                    </p>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] p-3.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-[#11284B]">
+                          Öğrenci Tahsilat Oranı
+                        </span>
+                        <span className="font-bold text-[#135D43]">
+                          %{tuitionPct}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-[#64748B]">
+                        {formatCurrency(collectedTuition)} /{" "}
+                        {formatCurrency(totalAgreedTuition)} ({students.length}{" "}
+                        öğrenci)
+                      </p>
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                        <div
+                          className="h-full rounded-full bg-[#135D43] transition-all"
+                          style={{ width: `${tuitionPct}%` }}
+                        />
+                      </div>
+                    </div>
+
+                    <div className="rounded-xl border border-[#E2E8F0] bg-[#FAF8F5] p-3.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-[#11284B]">
+                          Aylık Kadro Ödemesi ({teachers.length + staffMembers.length}{" "}
+                          kişi)
+                        </span>
+                        <span className="font-bold text-[#92400E]">
+                          %{payrollPct}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-[#64748B]">
+                        {formatCurrency(paidPayroll)} /{" "}
+                        {formatCurrency(totalMonthlyPayroll)}
+                      </p>
+                      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#E2E8F0]">
+                        <div
+                          className="h-full rounded-full bg-[#B18A52] transition-all"
+                          style={{ width: `${payrollPct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 pt-1 text-[11px] font-semibold">
+                    <Link
+                      href="/admin/accounting/receivables"
+                      className="rounded-lg border border-[#DCE4EE] bg-[#F4FAF7] px-3 py-2 text-center text-[#135D43] transition hover:border-[#135D43]"
+                    >
+                      + Öğrenci Ödemesi Al
+                    </Link>
+                    <Link
+                      href="/admin/accounting/salaries"
+                      className="rounded-lg border border-[#DCE4EE] bg-[#FFFDF7] px-3 py-2 text-center text-[#92400E] transition hover:border-[#B18A52]"
+                    >
+                      Öğretmen Ödemeleri
+                    </Link>
+                    <Link
+                      href="/admin/accounting/staff"
+                      className="rounded-lg border border-[#DCE4EE] bg-[#F8FAFC] px-3 py-2 text-center text-[#11284B] transition hover:border-[#11284B]"
+                    >
+                      Diğer Personel Maaşı
+                    </Link>
+                    <Link
+                      href="/admin/accounting/bills"
+                      className="rounded-lg border border-[#DCE4EE] bg-[#F8FAFC] px-3 py-2 text-center text-[#11284B] transition hover:border-[#11284B]"
+                    >
+                      Kira &amp; Faturalar
+                    </Link>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* Ledger Table */}
@@ -2085,7 +2263,11 @@ export function AdminAccountingWorkspace({ view }: { view: AccountingView }) {
                           </p>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-[#475569]">{tx.category}</td>
+                      <td className="px-4 py-3">
+                        <span className="inline-flex rounded-md bg-[#F4F7FA] px-2 py-0.5 text-[11px] font-semibold text-[#203B5C]">
+                          {tx.category}
+                        </span>
+                      </td>
                       <td
                         className={`px-4 py-3 text-right font-bold ${
                           tx.type === "Gelir" ? "text-[#135D43]" : "text-rose-700"
