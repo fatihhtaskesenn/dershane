@@ -150,45 +150,53 @@ export default function LoginPage() {
             </h1>
           </div>
 
-          {/* Role Selector: Öğrenci / Öğretmen / Yönetici */}
-          <div className="mt-6 grid grid-cols-3 gap-1.5 rounded-xl border border-[#E5DEC9] bg-[#FCFBF8] p-1">
-            <button
-              type="button"
-              onClick={() => handleRoleChange("student")}
-              className={cn(
-                "flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-all sm:gap-2 sm:text-sm",
-                role === "student"
-                  ? "bg-[#0D2558] text-white shadow-sm"
-                  : "text-[#5E6A78] hover:text-[#0D2558]"
-              )}
-            >
-              <GraduationCap className="h-4 w-4 shrink-0" />
-              <span>Öğrenci</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => handleRoleChange("teacher")}
-              className={cn(
-                "flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-all sm:gap-2 sm:text-sm",
-                role === "teacher"
-                  ? "bg-[#0D2558] text-white shadow-sm"
-                  : "text-[#5E6A78] hover:text-[#0D2558]"
-              )}
-            >
-              <BookOpenCheck className="h-4 w-4 shrink-0" />
-              <span>Öğretmen</span>
-            </button>
+          {/* Role Selector: Öğrenci & Öğretmen | Yönetici */}
+          <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:items-stretch sm:gap-3">
+            <div className="grid flex-1 grid-cols-2 gap-1.5 rounded-xl border border-[#E5DEC9] bg-[#FCFBF8] p-1">
+              <button
+                type="button"
+                onClick={() => handleRoleChange("student")}
+                className={cn(
+                  "flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold transition-all sm:text-sm",
+                  role === "student"
+                    ? "bg-[#0D2558] text-white shadow-sm"
+                    : "text-[#5E6A78] hover:text-[#0D2558]"
+                )}
+              >
+                <GraduationCap className="h-4 w-4 shrink-0" />
+                <span>Öğrenci</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => handleRoleChange("teacher")}
+                className={cn(
+                  "flex items-center justify-center gap-2 rounded-lg py-2.5 text-xs font-semibold transition-all sm:text-sm",
+                  role === "teacher"
+                    ? "bg-[#0D2558] text-white shadow-sm"
+                    : "text-[#5E6A78] hover:text-[#0D2558]"
+                )}
+              >
+                <BookOpenCheck className="h-4 w-4 shrink-0" />
+                <span>Öğretmen</span>
+              </button>
+            </div>
+
             <button
               type="button"
               onClick={() => handleRoleChange("admin")}
               className={cn(
-                "flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-all sm:gap-2 sm:text-sm",
+                "flex items-center justify-center gap-2 rounded-xl border px-4 py-2.5 text-xs font-bold transition-all sm:text-sm",
                 role === "admin"
-                  ? "bg-[#0D2558] text-white shadow-sm"
-                  : "text-[#5E6A78] hover:text-[#0D2558]"
+                  ? "border-[#135D43] bg-[#135D43] text-white shadow-sm"
+                  : "border-[#E8C483] bg-[#FFFBEB] text-[#8A6508] hover:border-[#B18A52] hover:bg-[#FEF3C7]"
               )}
             >
-              <ShieldCheck className="h-4 w-4 shrink-0" />
+              <ShieldCheck
+                className={cn(
+                  "h-4 w-4 shrink-0",
+                  role === "admin" ? "text-[#E8C483]" : "text-[#B18A52]"
+                )}
+              />
               <span>Yönetici</span>
             </button>
           </div>
@@ -266,7 +274,12 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="group mt-2 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#091A3A] via-[#0D2558] to-[#163B82] px-4 py-3.5 text-sm font-semibold text-white shadow-md transition-all hover:brightness-110 disabled:opacity-60"
+              className={cn(
+                "group mt-2 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-3.5 text-sm font-semibold text-white shadow-md transition-all hover:brightness-110 disabled:opacity-60",
+                role === "admin"
+                  ? "bg-gradient-to-r from-[#0E4D3A] via-[#135D43] to-[#1A7455]"
+                  : "bg-gradient-to-r from-[#091A3A] via-[#0D2558] to-[#163B82]"
+              )}
             >
               <span>
                 {isLoading
