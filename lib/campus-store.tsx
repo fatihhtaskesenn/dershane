@@ -239,12 +239,31 @@ export interface SiteContentConfig {
   instagramReels?: InstagramReelItem[];
 }
 
+export interface AccountingTransaction {
+  id: string;
+  type: "Gelir" | "Gider";
+  category:
+    | "Kayıt / Taksit"
+    | "Kitap & Deneme"
+    | "Personel Maaşı"
+    | "Kira & Aidat"
+    | "Fatura & İşletme"
+    | "Diğer";
+  title: string;
+  amount: number;
+  date: string;
+  status: "Ödendi" | "Bekliyor" | "Gecikmiş";
+  personName?: string;
+  paymentMethod: "Havale / EFT" | "Kredi Kartı" | "Nakit";
+}
+
 interface CampusState {
   students: StudentAccount[];
   teachers: TeacherAccount[];
   classes: ClassroomRecord[];
   announcements: CampusAnnouncement[];
   contactMessages: ContactMessage[];
+  accountingTxs: AccountingTransaction[];
   siteContent: SiteContentConfig;
   packages: CoursePackage[];
   activeStudentId: string;
@@ -253,6 +272,93 @@ interface CampusState {
 }
 
 const STORAGE_KEY = "dershane_campus_store_v17";
+
+const INITIAL_ACCOUNTING_TXS: AccountingTransaction[] = [
+  {
+    id: "acc-1",
+    type: "Gelir",
+    category: "Kayıt / Taksit",
+    title: "Kerem Yılmaz — 4. Taksit Ödemesi",
+    amount: 14500,
+    date: "2026-12-05",
+    status: "Ödendi",
+    personName: "Kerem Yılmaz",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-2",
+    type: "Gelir",
+    category: "Kayıt / Taksit",
+    title: "Defne Arslan — Mezun YKS Paketi 4. Taksit",
+    amount: 16500,
+    date: "2026-12-07",
+    status: "Ödendi",
+    personName: "Defne Arslan",
+    paymentMethod: "Kredi Kartı",
+  },
+  {
+    id: "acc-3",
+    type: "Gelir",
+    category: "Kayıt / Taksit",
+    title: "Emirhan Demir — 4. Taksit Ödemesi",
+    amount: 14500,
+    date: "2026-12-15",
+    status: "Bekliyor",
+    personName: "Emirhan Demir",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-4",
+    type: "Gelir",
+    category: "Kayıt / Taksit",
+    title: "Zehra Karahan — 3. Taksit (Geciken)",
+    amount: 13800,
+    date: "2026-11-28",
+    status: "Gecikmiş",
+    personName: "Zehra Karahan",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-5",
+    type: "Gelir",
+    category: "Kitap & Deneme",
+    title: "Aralık Ayı Türkiye Geneli Deneme & Fasikül Seti",
+    amount: 24000,
+    date: "2026-12-03",
+    status: "Ödendi",
+    paymentMethod: "Nakit",
+  },
+  {
+    id: "acc-6",
+    type: "Gider",
+    category: "Personel Maaşı",
+    title: "Aralık Ayı Öğretmen & Danışman Hakedişleri",
+    amount: 195000,
+    date: "2026-12-10",
+    status: "Ödendi",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-7",
+    type: "Gider",
+    category: "Kira & Aidat",
+    title: "Merkez Kampüs Bina Kirası (Aralık)",
+    amount: 85000,
+    date: "2026-12-01",
+    status: "Ödendi",
+    paymentMethod: "Havale / EFT",
+  },
+  {
+    id: "acc-8",
+    type: "Gider",
+    category: "Fatura & İşletme",
+    title: "Elektrik, Doğalgaz & İnternet Faturaları",
+    amount: 14200,
+    date: "2026-12-14",
+    status: "Bekliyor",
+    paymentMethod: "Havale / EFT",
+  },
+];
 
 const INITIAL_ANNOUNCEMENTS: CampusAnnouncement[] = [
   {
@@ -1659,6 +1765,10 @@ interface CampusContextValue {
   deleteContactMessage: (id: string) => void;
   updateSiteContent: (patch: Partial<SiteContentConfig>) => void;
   updatePackage: (slug: string, patch: Partial<CoursePackage>) => void;
+  accountingTxs: AccountingTransaction[];
+  addAccountingTx: (tx: Omit<AccountingTransaction, "id">) => void;
+  toggleAccountingTxStatus: (id: string) => void;
+  deleteAccountingTx: (id: string) => void;
 }
 
 const CampusContext = createContext<CampusContextValue | null>(null);
@@ -1670,6 +1780,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
     classes: INITIAL_CLASSES,
     announcements: INITIAL_ANNOUNCEMENTS,
     contactMessages: INITIAL_CONTACT_MESSAGES,
+    accountingTxs: INITIAL_ACCOUNTING_TXS,
     siteContent: INITIAL_SITE_CONTENT,
     packages: COURSE_PACKAGES,
     activeStudentId: INITIAL_STUDENTS[0]?.id ?? "",
@@ -1702,6 +1813,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
               contactMessages: Array.isArray(parsed.contactMessages)
                 ? parsed.contactMessages
                 : INITIAL_CONTACT_MESSAGES,
+              accountingTxs: Array.isArray(parsed.accountingTxs)
+                ? parsed.accountingTxs
+                : INITIAL_ACCOUNTING_TXS,
               siteContent: parsed.siteContent ?? INITIAL_SITE_CONTENT,
               packages:
                 Array.isArray(parsed.packages) && parsed.packages.length > 0
@@ -2899,6 +3013,33 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
     }));
   };
 
+  const addAccountingTx: CampusContextValue["addAccountingTx"] = (tx) => {
+    persist((prev) => ({
+      ...prev,
+      accountingTxs: [{ ...tx, id: `acc-${Date.now()}` }, ...prev.accountingTxs],
+    }));
+  };
+
+  const toggleAccountingTxStatus: CampusContextValue["toggleAccountingTxStatus"] = (
+    id
+  ) => {
+    persist((prev) => ({
+      ...prev,
+      accountingTxs: prev.accountingTxs.map((t) =>
+        t.id === id
+          ? { ...t, status: t.status === "Ödendi" ? "Bekliyor" : "Ödendi" }
+          : t
+      ),
+    }));
+  };
+
+  const deleteAccountingTx: CampusContextValue["deleteAccountingTx"] = (id) => {
+    persist((prev) => ({
+      ...prev,
+      accountingTxs: prev.accountingTxs.filter((t) => t.id !== id),
+    }));
+  };
+
   const activeStudent =
     state.students.find((s) => s.id === state.activeStudentId) ??
     state.students[0];
@@ -2914,6 +3055,7 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         classes: state.classes,
         announcements: state.announcements,
         contactMessages: state.contactMessages,
+        accountingTxs: state.accountingTxs,
         siteContent: state.siteContent,
         packages: state.packages,
         activeStudent,
@@ -2968,6 +3110,9 @@ export function CampusProvider({ children }: { children: React.ReactNode }) {
         deleteContactMessage,
         updateSiteContent,
         updatePackage,
+        addAccountingTx,
+        toggleAccountingTxStatus,
+        deleteAccountingTx,
       }}
     >
       {children}

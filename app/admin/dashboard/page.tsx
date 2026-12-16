@@ -29,6 +29,7 @@ import {
   PieChart as PieChartIcon,
   Paperclip,
   X,
+  Wallet,
 } from "lucide-react";
 import { useCampus, type CampusAnnouncement } from "@/lib/campus-store";
 
@@ -220,6 +221,12 @@ export default function AdminDashboardPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href="/admin/accounting"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E8C483] bg-[#FFFBEB] px-3.5 py-2 text-xs font-bold text-[#8A6508] hover:border-[#B18A52] hover:bg-[#FEF3C7] transition"
+          >
+            <Wallet className="w-3.5 h-3.5 text-[#B18A52]" /> Muhasebeye Geç
+          </Link>
           <Link
             href="/admin/create-student"
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#11284B]/15 bg-white px-3.5 py-2 text-xs font-semibold text-[#11284B] hover:bg-[#11284B] hover:text-white transition"

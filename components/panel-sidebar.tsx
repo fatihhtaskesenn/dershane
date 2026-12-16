@@ -63,6 +63,11 @@ interface PanelSidebarProps {
   userName: string;
   userMeta: string;
   items: SidebarNavItem[];
+  highlightedAction?: {
+    label: string;
+    href: string;
+    icon: LucideIcon;
+  };
   logoutHref?: string;
   children: React.ReactNode;
 }
@@ -72,6 +77,7 @@ export function PanelSidebar({
   userName,
   userMeta,
   items,
+  highlightedAction,
   logoutHref = "/login",
   children,
 }: PanelSidebarProps) {
@@ -164,6 +170,47 @@ export function PanelSidebar({
             );
           })}
         </nav>
+
+        {highlightedAction && (
+          <div className="mt-4 border-t border-[#E9EBEE] pt-4">
+            {(() => {
+              const HIcon = highlightedAction.icon;
+              const isHActive = pathname === highlightedAction.href;
+              return (
+                <Link
+                  href={highlightedAction.href}
+                  onClick={() => setMobileOpen(false)}
+                  className={cn(
+                    "flex items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm font-bold transition-all",
+                    isHActive
+                      ? "border-[#135D43] bg-[#135D43] text-white shadow-sm"
+                      : "border-[#E8C483] bg-[#FFFBEB] text-[#8A6508] hover:border-[#B18A52] hover:bg-[#FEF3C7]"
+                  )}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <HIcon
+                      className={cn(
+                        "h-4 w-4",
+                        isHActive ? "text-[#E8C483]" : "text-[#B18A52]"
+                      )}
+                    />
+                    <span>{highlightedAction.label}</span>
+                  </span>
+                  <span
+                    className={cn(
+                      "rounded px-1.5 py-0.5 text-[10px] font-bold uppercase",
+                      isHActive
+                        ? "bg-white/15 text-[#E8C483]"
+                        : "bg-white text-[#8A6508]"
+                    )}
+                  >
+                    Özel
+                  </span>
+                </Link>
+              );
+            })()}
+          </div>
+        )}
       </div>
 
       {/* Bottom Actions */}

@@ -13,6 +13,7 @@ import {
   LayoutDashboard,
   UserPlus,
   Users,
+  Wallet,
 } from "lucide-react";
 import { PanelSidebar, type SidebarNavItem } from "@/components/panel-sidebar";
 
@@ -95,6 +96,11 @@ export default function AdminLayout({
       userName="Ahmet Hakan Demir"
       userMeta="Kurum Müdürü • Süper Yönetici"
       items={ADMIN_NAV}
+      highlightedAction={{
+        label: "Muhasebe & Finans",
+        href: "/admin/accounting",
+        icon: Wallet,
+      }}
       logoutHref="/admin"
     >
       {children}
